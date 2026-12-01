@@ -2,8 +2,13 @@ name: CodeQL
 
 on:
   schedule:
-    - cron: "27 3 * * 1"
+    # 避开周一 UTC 凌晨托管 macOS runner 排队高峰，降低因容量紧张被取消的概率。
+    - cron: "17 19 * * 3"
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   actions: read
@@ -14,6 +19,7 @@ jobs:
   analyze:
     name: CodeQL Analyze
     runs-on: macos-latest
+    timeout-minutes: 45
 
     strategy:
       fail-fast: false
