@@ -2,7 +2,7 @@
 
 [简体中文](https://orrhsiao.github.io/TokenWatch/privacy/zh-CN/)
 
-Effective Date: October 31, 2026
+Effective Date: December 1, 2026
 
 AI Token Watch is a local-only macOS app for summarizing token usage from coding-agent records on your Mac.
 
@@ -16,7 +16,7 @@ AI Token Watch does not require an account or login. It does not include analyti
 
 AI Token Watch does not display a file picker automatically when it launches. In Settings, you may separately choose a data folder for Claude Code, Codex, opencode, Antigravity, or DeepSeek Harness. The app uses each selected folder directly as that provider's data root and reads it with read-only access granted through the standard macOS file picker.
 
-If you use the subscription quota feature, you may also choose the Claude Code configuration file `~/.claude.json` in Settings. The app reads it with read-only access and decodes only the cached subscription quota and the current account identifier, which is used to confirm that the cached quota belongs to the signed-in account. Other contents of the file are ignored. Codex quota is read from the session logs in the Codex data folder you already selected.
+If you use the subscription quota feature, you may also choose the Claude Code configuration file `~/.claude.json` in Settings. The app reads it with read-only access and decodes only the cached subscription quota and the current account identifier, which is used to confirm that the cached quota belongs to the signed-in account. Other contents of the file are ignored. Codex quota is read from the session logs in the Codex data folder you already selected, and Antigravity Gemini quota is read from the local snapshot file in the Antigravity data folder you already selected.
 
 All parsing, aggregation, and cost estimation happen locally on your device. An unselected provider does not prevent the app from using data from providers you selected.
 

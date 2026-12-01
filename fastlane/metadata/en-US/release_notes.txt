@@ -1,2 +1,2 @@
-- Fixes missing usage counts in newer Antigravity session databases when valid generation records have a metadata size of 0.
-- Updates the built-in offline pricing table with recent models, fast-mode multipliers, and long-context pricing rules (including Claude 5.5 / Fable 5.2, GPT-6 / 6.1 / 6.2, Gemini 4, Grok 4.7, GLM-5.2 / 5.3, Kimi K3.1 Pro, and DeepSeek V4).
+- Adds Antigravity (Gemini) subscription quota display with independent 5-hour and weekly settings across the menu bar ring, popover, and Settings.
+- Reuses your authorized Antigravity data folder (~/.gemini or ~/.gemini/antigravity-cli) with read-only access to parse local quota snapshots exported by the agy CLI bridge script—fully offline, with no network calls or credential access.
