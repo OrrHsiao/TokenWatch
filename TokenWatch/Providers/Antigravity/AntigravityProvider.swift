@@ -3,9 +3,11 @@ import Foundation
 /// Antigravity (Google DeepMind Antigravity / AGY) 数据源
 /// 装配 AntigravitySQLiteScanner + AntigravityMessageParser，适配 UsageProvider 协议
 struct AntigravityProvider: UsageProvider {
+    static let dataDirectoryBookmarkKey = "AntigravityDataDirectoryBookmark"
+
     let id: ProviderID = .antigravity
     let displayName = "Antigravity"
-    let bookmarkKey = "AntigravityDataDirectoryBookmark"
+    let bookmarkKey = AntigravityProvider.dataDirectoryBookmarkKey
     let openPanelMessageKey: AppStringKey = .antigravityDataDirectoryOpenPanelMessage
     /// Google Gemini 上下文缓存计费为 cache read，不暴露显式 cache write 维度
     let hasCacheWriteDimension = false

@@ -333,10 +333,7 @@ final class SubscriptionQuotaProviderView: NSView {
     }
 
     private func setupSubviews() {
-        let iconName = provider == .claude
-            ? StatusBarQuotaImageRenderer.claudeIconName
-            : StatusBarQuotaImageRenderer.codexIconName
-        iconView.image = NSImage(named: iconName)
+        iconView.image = NSImage(named: StatusBarQuotaImageRenderer.iconName(for: provider))
         iconView.contentTintColor = DashboardPalette.primaryText
         iconView.imageScaling = .scaleProportionallyUpOrDown
         iconView.setAccessibilityElement(false)

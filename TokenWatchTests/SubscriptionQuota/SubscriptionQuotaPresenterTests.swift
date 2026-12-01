@@ -161,7 +161,7 @@ struct SubscriptionQuotaPresenterTests {
         #expect(presentation.windows[1].detailText == "尚无额度记录")
     }
 
-    @Test("未授权时展示简短授权入口，两个工具使用各自的授权动作")
+    @Test("未授权时展示简短授权入口，各工具使用各自的授权动作")
     func notAuthorizedShowsProviderSpecificAction() {
         let claude = make(.notAuthorized, provider: .claude)
         #expect(claude.message == "尚未读取额度")
@@ -172,6 +172,10 @@ struct SubscriptionQuotaPresenterTests {
         let codex = make(.notAuthorized, provider: .codex)
         #expect(codex.action == .authorizeCodexDirectory)
         #expect(codex.actionTitle == "去授权")
+
+        let antigravity = make(.notAuthorized, provider: .antigravity)
+        #expect(antigravity.action == .authorizeAntigravityDirectory)
+        #expect(antigravity.actionTitle == "去授权")
     }
 
     @Test("已授权但来源未记录额度时窗口显示尚无额度记录")

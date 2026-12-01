@@ -6,7 +6,7 @@ import Testing
 @Suite("SubscriptionQuotaStore")
 struct SubscriptionQuotaStoreTests {
 
-    @Test("两个来源都未授权时各自显示未授权，不读取任何文件")
+    @Test("三个来源都未授权时各自显示未授权，不读取任何文件")
     func unauthorizedSourcesStayIndependent() async {
         let bookmarks = FakeQuotaBookmarks()
         let store = makeStore(bookmarks: bookmarks)
@@ -15,6 +15,7 @@ struct SubscriptionQuotaStoreTests {
 
         #expect(store.state(for: .claude) == SubscriptionQuotaProviderState(result: .notAuthorized, lastReadFailed: false))
         #expect(store.state(for: .codex) == SubscriptionQuotaProviderState(result: .notAuthorized, lastReadFailed: false))
+        #expect(store.state(for: .antigravity) == SubscriptionQuotaProviderState(result: .notAuthorized, lastReadFailed: false))
         #expect(bookmarks.restoredKeys.isEmpty)
     }
 
@@ -130,6 +131,28 @@ struct SubscriptionQuotaStoreTests {
         #expect(snapshot.windows[.fiveHour]?.usedPercent == 25)
     }
 
+    @Test("Antigravity 复用已授权数据目录读取桥接 Gemini 额度快照")
+    func antigravityUsesExistingDirectoryBookmark() async throws {
+        let fixture = try QuotaFixture()
+        defer { fixture.remove() }
+        try fixture.writeAntigravityQuota(fiveHourRemainingFraction: 0.72, weeklyRemainingFraction: 0.91)
+        let bookmarks = FakeQuotaBookmarks()
+        bookmarks.urls[AntigravityProvider.dataDirectoryBookmarkKey] = fixture.antigravityRoot
+        let store = makeStore(bookmarks: bookmarks)
+
+        await store.refresh()
+
+        guard case .snapshot(let snapshot) = store.state(for: .antigravity).result else {
+            Issue.record("Expected Antigravity snapshot")
+            return
+        }
+        #expect(abs((snapshot.windows[.fiveHour]?.remainingPercent ?? -1) - 72) < 0.0001)
+        #expect(abs((snapshot.windows[.sevenDay]?.remainingPercent ?? -1) - 91) < 0.0001)
+        #expect(store.state(for: .claude).result == .notAuthorized)
+        #expect(store.state(for: .codex).result == .notAuthorized)
+        #expect(bookmarks.activeAccessCount == 0)
+    }
+
     @Test("Demo 模式使用确定性额度")
     func demoModeUsesDeterministicQuota() async {
         let store = makeStore(bookmarks: FakeQuotaBookmarks(), isDemoMode: true)
@@ -137,7 +160,8 @@ struct SubscriptionQuotaStoreTests {
         await store.refresh()
 
         guard case .snapshot(let claude) = store.state(for: .claude).result,
-              case .snapshot(let codex) = store.state(for: .codex).result else {
+              case .snapshot(let codex) = store.state(for: .codex).result,
+              case .snapshot(let antigravity) = store.state(for: .antigravity).result else {
             Issue.record("Expected demo snapshots")
             return
         }
@@ -145,6 +169,8 @@ struct SubscriptionQuotaStoreTests {
         #expect(claude.windows[.sevenDay]?.remainingPercent == 86)
         #expect(codex.windows[.fiveHour]?.remainingPercent == 88)
         #expect(codex.windows[.sevenDay]?.remainingPercent == 98)
+        #expect(antigravity.windows[.fiveHour]?.remainingPercent == 82)
+        #expect(antigravity.windows[.sevenDay]?.remainingPercent == 94)
     }
 
     private func makeStore(
@@ -204,6 +230,7 @@ private struct QuotaFixture {
     let root: URL
     var claudeConfigURL: URL { root.appendingPathComponent(".claude.json") }
     var codexRoot: URL { root.appendingPathComponent("codex", isDirectory: true) }
+    var antigravityRoot: URL { root.appendingPathComponent("gemini", isDirectory: true) }
 
     init() throws {
         root = FileManager.default.temporaryDirectory
@@ -239,5 +266,25 @@ private struct QuotaFixture {
         try Data((lines.joined(separator: "\n") + "\n").utf8).write(
             to: directory.appendingPathComponent("rollout-2026-10-28T10-00-00-00000000-0000-0000-0000-000000000001.jsonl")
         )
+    }
+
+    func writeAntigravityQuota(
+        fiveHourRemainingFraction: Double,
+        weeklyRemainingFraction: Double
+    ) throws {
+        let directory = antigravityRoot.appendingPathComponent("antigravity-cli", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let json = """
+        {
+          "schemaVersion": 1,
+          "recordedAtMs": 1793169900000,
+          "account": "dev@example.com",
+          "quota": {
+            "gemini-5h": { "remaining_fraction": \(fiveHourRemainingFraction), "reset_in_seconds": 3600 },
+            "gemini-weekly": { "remaining_fraction": \(weeklyRemainingFraction), "reset_in_seconds": 86400 }
+          }
+        }
+        """
+        try Data(json.utf8).write(to: directory.appendingPathComponent(AntigravityQuotaReader.snapshotFileName))
     }
 }

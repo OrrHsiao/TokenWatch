@@ -212,7 +212,8 @@ struct StatusBarControllerTests {
             width: 370,
             height: 355 + SubscriptionQuotaSectionLayout.height
         ))
-        #expect((550...590).contains(StatusBarPopoverLayout.contentSize.height))
+        // 3 个工具分组（Claude / Codex / Antigravity）叠加在原 355pt 统计区之上。
+        #expect((640...680).contains(StatusBarPopoverLayout.contentSize.height))
     }
 
     /// 状态栏布局尺寸应复用 popover 内容控制器尺寸,避免两处常量漂移。
@@ -435,10 +436,11 @@ struct StatusBarControllerTests {
         #expect(!controller.debugStatusButtonUsesCustomCell)
         #expect(controller.debugQuotaPresentationTimerInterval == 60)
         let model = try #require(controller.debugLastRenderedQuotaModel)
-        #expect(model.groups.map { $0.rings.map(\.valueText) } == [["68%", "86%"], ["88%", "98%"]])
+        #expect(model.groups.map { $0.rings.map(\.valueText) } == [["68%", "86%"], ["88%", "98%"], ["82%", "94%"]])
         let toolTip = try #require(controller.debugStatusButtonToolTip)
         #expect(toolTip.hasPrefix("Claude · 记录于 2 分钟前\n5 小时 · 剩余 68% · "))
         #expect(toolTip.contains("\n\nCodex · 记录于 刚刚\n"))
+        #expect(toolTip.contains("\n\nAntigravity · 记录于 刚刚\n"))
 
         let imageSize = try #require(controller.debugStatusButtonImageSize)
         for provider in SubscriptionQuotaProvider.allCases {
@@ -448,7 +450,7 @@ struct StatusBarControllerTests {
                 kind: .sevenDay
             )
         }
-        #expect(try #require(controller.debugLastRenderedQuotaModel).groups.map { $0.rings.count } == [1, 1])
+        #expect(try #require(controller.debugLastRenderedQuotaModel).groups.map { $0.rings.count } == [1, 1, 1])
         #expect(try #require(controller.debugStatusButtonImageSize).width < imageSize.width)
 
         displaySettings.mode = .todayTokens
@@ -493,7 +495,7 @@ struct StatusBarControllerTests {
         #expect(controller.debugQuotaPresentationTimerInterval == 60)
         #expect(controller.debugCheckedDisplayModeTitle == "订阅额度 + 今日 Tokens")
         let model = try #require(controller.debugLastRenderedQuotaModel)
-        #expect(model.groups.map { $0.rings.map(\.valueText) } == [["68%", "86%"], ["88%", "98%"]])
+        #expect(model.groups.map { $0.rings.map(\.valueText) } == [["68%", "86%"], ["88%", "98%"], ["82%", "94%"]])
         let toolTip = try #require(controller.debugStatusButtonToolTip)
         #expect(toolTip.hasPrefix("TokenWatch · — Tokens\n\nClaude · 记录于 2 分钟前\n"))
         let combinedWidth = try #require(controller.debugStatusButtonImageSize).width
@@ -565,7 +567,7 @@ struct StatusBarControllerTests {
 
         #expect(displaySettings.mode == .subscriptionQuota)
         #expect(controller.debugRenderedDisplayMode == .subscriptionQuota)
-        #expect(controller.debugLastRenderedQuotaModel?.groups.count == 2)
+        #expect(controller.debugLastRenderedQuotaModel?.groups.count == SubscriptionQuotaProvider.allCases.count)
         #expect(controller.debugQuotaPresentationTimerInterval != nil)
         #expect(controller.debugStatusMenuItemTitles.contains("状态栏显示"))
     }

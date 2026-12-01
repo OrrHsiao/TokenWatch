@@ -201,8 +201,11 @@ extension XCUIApplication {
         }
         launchArguments += [
             "-ClaudeDataDirectoryBookmark", "absent",
+            "-ClaudeQuotaFileBookmark", "absent",
             "-CodexDataDirectoryBookmark", "absent",
             "-OpenCodeDataDirectoryBookmark", "absent",
+            "-AntigravityDataDirectoryBookmark", "absent",
+            "-DeepSeekHarnessDataDirectoryBookmark", "absent",
             "-TokenWatch.languagePreference", languagePreference,
             "-TokenWatch.openMainWindowOnLaunch", "YES",
         ]

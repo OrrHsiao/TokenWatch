@@ -1,2 +1,2 @@
-- 修复新版 Antigravity 会话记录中部分元数据 size 为 0 导致用量漏计的问题，提升本地扫描兼容性。
-- 更新内置离线模型价格表，补充近期新模型的单价、快速模式倍率与长上下文计费规则（涵盖 Claude 5.5 / Fable 5.2、GPT-6 / 6.1 / 6.2、Gemini 4、Grok 4.7、GLM-5.2 / 5.3、Kimi K3.1 Pro 与 DeepSeek V4 等模型）。
+- 新增 Antigravity（Gemini）订阅剩余额度展示，支持在状态栏圆环、左键弹窗与设置页中独立配置 5 小时与一周周期。
+- 复用已授权的 Antigravity 数据目录（~/.gemini 或 ~/.gemini/antigravity-cli）以只读方式解析由 agy CLI 桥接脚本写入的本地额度快照，全程离线、不联网、不读取凭据。

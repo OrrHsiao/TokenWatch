@@ -42,7 +42,7 @@ struct StatusBarQuotaImageRendererTests {
                     return .init(isVisible: true, style: .compact)
                 case (.claude, .sevenDay):
                     return .init(isVisible: true, style: .detailed)
-                case (.codex, _):
+                case (.codex, _), (.antigravity, _):
                     return .init(isVisible: false, style: .detailed)
                 }
             },
