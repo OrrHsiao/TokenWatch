@@ -212,7 +212,8 @@ struct StatusBarControllerTests {
             width: 370,
             height: 355 + SubscriptionQuotaSectionLayout.height
         ))
-        #expect((550...590).contains(StatusBarPopoverLayout.contentSize.height))
+        // 3 个工具分组（Claude / Codex / Antigravity）叠加在原 355pt 统计区之上。
+        #expect((640...680).contains(StatusBarPopoverLayout.contentSize.height))
     }
 
     /// 状态栏布局尺寸应复用 popover 内容控制器尺寸,避免两处常量漂移。
