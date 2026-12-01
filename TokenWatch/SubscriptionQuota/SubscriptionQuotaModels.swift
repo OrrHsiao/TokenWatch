@@ -4,6 +4,7 @@ import Foundation
 enum SubscriptionQuotaProvider: String, CaseIterable, Sendable {
     case claude
     case codex
+    case antigravity
 
     /// 固定产品名，不随界面语言翻译。
     var displayName: String {
@@ -12,6 +13,8 @@ enum SubscriptionQuotaProvider: String, CaseIterable, Sendable {
             return "Claude"
         case .codex:
             return "Codex"
+        case .antigravity:
+            return "Antigravity"
         }
     }
 }

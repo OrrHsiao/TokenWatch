@@ -119,9 +119,7 @@ final class StatusBarQuotaSettingsView: NSView {
 
     private func makeProviderGroup(_ provider: SubscriptionQuotaProvider) -> NSView {
         let iconView = NSImageView()
-        iconView.image = NSImage(named: provider == .claude
-            ? StatusBarQuotaImageRenderer.claudeIconName
-            : StatusBarQuotaImageRenderer.codexIconName)
+        iconView.image = NSImage(named: StatusBarQuotaImageRenderer.iconName(for: provider))
         iconView.contentTintColor = DashboardPalette.primaryText
         iconView.imageScaling = .scaleProportionallyUpOrDown
         iconView.setAccessibilityElement(false)

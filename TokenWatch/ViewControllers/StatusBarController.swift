@@ -36,8 +36,8 @@ final class StatusBarController {
     private var renderedDisplayMode: StatusBarDisplayMode?
     /// 组合模式下绘制进图像的今日 token 文本;单独今日 token 模式使用原生标题,此值为 nil。
     private var lastRenderedTokenPrimary: String?
-    /// 记录 Codex 目录授权状态,授权变化后立即重读额度。
-    private var lastCodexDirectoryState: ProviderDirectoryState?
+    /// 记录复用数据目录授权的额度来源目录状态,授权变化后立即重读额度。
+    private var lastQuotaDirectoryStates: [ProviderID: ProviderDirectoryState] = [:]
     private var popoverCloseObserver: NSObjectProtocol?
     private var applicationResignActiveObserver: NSObjectProtocol?
     private var appAppearanceObserver: NSKeyValueObservation?
@@ -375,8 +375,8 @@ final class StatusBarController {
     private func subscribeToViewModel() {
         observerToken = viewModel.observe { [weak self] providerID in
             guard let self else { return }
-            if providerID == .codex {
-                self.refreshQuotaIfCodexDirectoryChanged()
+            if providerID == .codex || providerID == .antigravity {
+                self.refreshQuotaIfDirectoryChanged(for: providerID)
             }
             // 等所有 provider 都不再 loading 才重绘,避免 loadAllStats 并发跑时
             // 状态栏数字在中间态多次跳变(800k → 1.2M → 1.25M)。
@@ -403,11 +403,11 @@ final class StatusBarController {
         }
     }
 
-    /// Codex 额度复用 Codex 数据目录授权;授权状态变化(例如在设置页重新授权)后立即重读。
-    private func refreshQuotaIfCodexDirectoryChanged() {
-        let directoryState = viewModel.states[.codex]?.directoryState
-        guard directoryState != lastCodexDirectoryState else { return }
-        lastCodexDirectoryState = directoryState
+    /// Codex 与 Antigravity 额度复用各自数据目录授权;授权状态变化(例如在设置页重新授权)后立即重读。
+    private func refreshQuotaIfDirectoryChanged(for providerID: ProviderID) {
+        let directoryState = viewModel.states[providerID]?.directoryState
+        guard directoryState != lastQuotaDirectoryStates[providerID] else { return }
+        lastQuotaDirectoryStates[providerID] = directoryState
         refreshQuota()
     }
 

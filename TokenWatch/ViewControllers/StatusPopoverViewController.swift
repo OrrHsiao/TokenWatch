@@ -615,6 +615,11 @@ final class StatusPopoverViewController: NSViewController {
                 guard await viewModel.requestAuthorization(for: .codex) else { return }
                 await quotaStore.refresh()
             }
+        case .authorizeAntigravityDirectory:
+            Task { @MainActor in
+                guard await viewModel.requestAuthorization(for: .antigravity) else { return }
+                await quotaStore.refresh()
+            }
         }
     }
 

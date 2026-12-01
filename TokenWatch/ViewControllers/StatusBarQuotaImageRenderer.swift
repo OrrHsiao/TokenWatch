@@ -195,6 +195,21 @@ enum StatusBarQuotaLayout {
 enum StatusBarQuotaImageRenderer {
     static let claudeIconName = "AgentClaude"
     static let codexIconName = "AgentCodex"
+    static let antigravityIconName = "AgentAntigravity"
+
+    /// 返回指定订阅额度来源对应的单色模板图标资源名。
+    /// - Parameter provider: 订阅额度来源工具。
+    /// - Returns: Asset Catalog 中的 imageset 名称。
+    static func iconName(for provider: SubscriptionQuotaProvider) -> String {
+        switch provider {
+        case .claude:
+            return claudeIconName
+        case .codex:
+            return codexIconName
+        case .antigravity:
+            return antigravityIconName
+        }
+    }
 
     /// 生成状态栏额度图像。
     /// - Parameter model: 分组、窗口与圆环直径。
@@ -337,10 +352,11 @@ enum StatusBarQuotaImageRenderer {
     }
 
     private static func agentIcons() -> [SubscriptionQuotaProvider: NSImage] {
-        [
-            .claude: NSImage(named: claudeIconName),
-            .codex: NSImage(named: codexIconName),
-        ].compactMapValues { $0 }
+        Dictionary(
+            uniqueKeysWithValues: SubscriptionQuotaProvider.allCases.compactMap { provider in
+                NSImage(named: iconName(for: provider)).map { (provider, $0) }
+            }
+        )
     }
 
     private static func draw(

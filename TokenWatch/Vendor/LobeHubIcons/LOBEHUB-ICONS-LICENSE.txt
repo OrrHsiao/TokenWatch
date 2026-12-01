@@ -1,5 +1,7 @@
-The Claude and Codex agent icons (Assets.xcassets/AgentClaude.imageset from
-claude.svg, and Assets.xcassets/AgentCodex.imageset from openai.svg) are derived
+The Claude, Codex, and Antigravity agent icons
+(Assets.xcassets/AgentClaude.imageset from claude.svg,
+Assets.xcassets/AgentCodex.imageset from openai.svg, and
+Assets.xcassets/AgentAntigravity.imageset from antigravity.svg) are derived
 from LobeHub Icons:
 https://github.com/lobehub/lobe-icons/tree/master/packages/static-svg/icons
 

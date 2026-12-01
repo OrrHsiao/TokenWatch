@@ -34,6 +34,7 @@ struct SubscriptionQuotaProviderPresentation: Equatable, Sendable {
     enum Action: Equatable, Sendable {
         case chooseClaudeFile
         case authorizeCodexDirectory
+        case authorizeAntigravityDirectory
     }
 
     let provider: SubscriptionQuotaProvider
@@ -97,6 +98,9 @@ enum SubscriptionQuotaPresenter {
                 actionKey = .quotaChooseFile
             case .codex:
                 action = .authorizeCodexDirectory
+                actionKey = .settingsChooseDirectory
+            case .antigravity:
+                action = .authorizeAntigravityDirectory
                 actionKey = .settingsChooseDirectory
             }
             return SubscriptionQuotaProviderPresentation(

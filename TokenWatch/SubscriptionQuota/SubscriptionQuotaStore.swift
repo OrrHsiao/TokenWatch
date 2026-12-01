@@ -50,10 +50,10 @@ struct OpenPanelClaudeQuotaFilePresenter: ClaudeQuotaFilePanelPresenting {
     }
 }
 
-/// Claude / Codex 本地订阅额度状态。
+/// Claude / Codex / Antigravity 本地订阅额度状态。
 ///
-/// 只读取本地快照：Claude 为用户授权的 `.claude.json`，Codex 复用已授权的数据目录。
-/// 不联网，不读取凭据。两个工具的状态独立更新，读取失败时保留最后有效快照。
+/// 只读取本地快照：Claude 为用户授权的 `.claude.json`，Codex 与 Antigravity 复用各自已授权的数据目录。
+/// 不联网，不读取凭据。各工具的状态独立更新，读取失败时保留最后有效快照。
 @MainActor
 final class SubscriptionQuotaStore {
     struct ObservationToken: Hashable {
@@ -65,12 +65,14 @@ final class SubscriptionQuotaStore {
     private(set) var states: [SubscriptionQuotaProvider: SubscriptionQuotaProviderState] = [
         .claude: .initial,
         .codex: .initial,
+        .antigravity: .initial,
     ]
     private(set) var isAuthorizingClaudeFile = false
 
     private let bookmarkManager: any SubscriptionQuotaBookmarkAccessing
     private let claudeReader: ClaudeQuotaFileReader
     private let codexReader: CodexQuotaReader
+    private let antigravityReader: AntigravityQuotaReader
     private let filePanelPresenter: any ClaudeQuotaFilePanelPresenting
     private let languageProvider: @MainActor () -> AppLanguage
     private let isDemoModeEnabled: @MainActor () -> Bool
@@ -84,6 +86,7 @@ final class SubscriptionQuotaStore {
         bookmarkManager: any SubscriptionQuotaBookmarkAccessing = SecurityScopedBookmarkManager.shared,
         claudeReader: ClaudeQuotaFileReader = ClaudeQuotaFileReader(),
         codexReader: CodexQuotaReader = CodexQuotaReader(),
+        antigravityReader: AntigravityQuotaReader = AntigravityQuotaReader(),
         filePanelPresenter: any ClaudeQuotaFilePanelPresenting = OpenPanelClaudeQuotaFilePresenter(),
         languageProvider: @escaping @MainActor () -> AppLanguage = {
             AppLanguageSettings.shared.resolvedLanguage
@@ -94,6 +97,7 @@ final class SubscriptionQuotaStore {
         self.bookmarkManager = bookmarkManager
         self.claudeReader = claudeReader
         self.codexReader = codexReader
+        self.antigravityReader = antigravityReader
         self.filePanelPresenter = filePanelPresenter
         self.languageProvider = languageProvider
         self.isDemoModeEnabled = isDemoModeEnabled
@@ -170,6 +174,10 @@ final class SubscriptionQuotaStore {
 
         let claudeURL = restoreAccess(forKey: Self.claudeQuotaFileBookmarkKey, name: "Claude 额度文件")
         let codexURL = restoreAccess(forKey: CodexProvider.dataDirectoryBookmarkKey, name: "Codex 数据目录")
+        let antigravityURL = restoreAccess(
+            forKey: AntigravityProvider.dataDirectoryBookmarkKey,
+            name: "Antigravity 数据目录"
+        )
         defer {
             if claudeURL != nil {
                 bookmarkManager.stopAccessing(forKey: Self.claudeQuotaFileBookmarkKey)
@@ -177,10 +185,14 @@ final class SubscriptionQuotaStore {
             if codexURL != nil {
                 bookmarkManager.stopAccessing(forKey: CodexProvider.dataDirectoryBookmarkKey)
             }
+            if antigravityURL != nil {
+                bookmarkManager.stopAccessing(forKey: AntigravityProvider.dataDirectoryBookmarkKey)
+            }
         }
 
         let claudeReader = self.claudeReader
         let codexReader = self.codexReader
+        let antigravityReader = self.antigravityReader
         async let claudeResult = Task.detached(priority: .utility) { () -> Result<SubscriptionQuotaReadResult, Error> in
             guard let claudeURL else { return .success(.notAuthorized) }
             return Result { try claudeReader.read(fileURL: claudeURL) }
@@ -189,8 +201,16 @@ final class SubscriptionQuotaStore {
             guard let codexURL else { return .success(.notAuthorized) }
             return Result { try codexReader.read(codexRoot: codexURL) }
         }.value
+        async let antigravityResult = Task.detached(priority: .utility) { () -> Result<SubscriptionQuotaReadResult, Error> in
+            guard let antigravityURL else { return .success(.notAuthorized) }
+            return Result { try antigravityReader.read(antigravityRoot: antigravityURL) }
+        }.value
 
-        apply([.claude: await claudeResult, .codex: await codexResult])
+        apply([
+            .claude: await claudeResult,
+            .codex: await codexResult,
+            .antigravity: await antigravityResult,
+        ])
     }
 
     private func restoreAccess(forKey key: String, name: String) -> URL? {
@@ -244,10 +264,19 @@ final class SubscriptionQuotaStore {
                 usedPercent: sevenDay.used,
                 resetsAt: now.addingTimeInterval(sevenDay.resetsIn)
             )
+            let bucketID: String?
+            switch provider {
+            case .claude:
+                bucketID = nil
+            case .codex:
+                bucketID = CodexQuotaReader.defaultBucketID
+            case .antigravity:
+                bucketID = "gemini-5h,gemini-weekly"
+            }
             return .success(.snapshot(SubscriptionQuotaSnapshot(
                 provider: provider,
                 accountID: nil,
-                bucketID: provider == .codex ? CodexQuotaReader.defaultBucketID : nil,
+                bucketID: bucketID,
                 recordedAt: now.addingTimeInterval(-recordedSecondsAgo),
                 windows: windows
             )))
@@ -270,6 +299,12 @@ final class SubscriptionQuotaStore {
             fiveHour: (12, 4 * hour + 49 * minute + 30),
             sevenDay: (2, 6 * day + 23 * hour + 30)
         )
-        return [.claude: claude, .codex: codex]
+        let antigravity = snapshot(
+            .antigravity,
+            recordedSecondsAgo: 45,
+            fiveHour: (18, 3 * hour + 40 * minute + 30),
+            sevenDay: (6, 5 * day + 12 * hour + 30)
+        )
+        return [.claude: claude, .codex: codex, .antigravity: antigravity]
     }
 }
