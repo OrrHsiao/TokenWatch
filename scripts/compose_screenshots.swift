@@ -217,24 +217,39 @@ final class ScreenshotCompositor {
         canvasWidth: Int,
         canvasHeight: Int
     ) throws {
-        let sbHeight: CGFloat = 60
-        let sbY = CGFloat(canvasHeight) - 450 - sbHeight
-
-        // 1. 绘制状态栏背景 (2880 全宽纯黑 macOS 原生状态栏底色)
-        let fullSBRect = CGRect(x: 0, y: sbY, width: CGFloat(canvasWidth), height: sbHeight)
-        context.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1.0))
-        context.fill(fullSBRect)
-
         guard let popoverRep = findPopoverImage(locale: locale),
               let popoverCGImage = popoverRep.cgImage else {
             print("⚠️ 未找到 \(locale) 的 popover 原图")
             return
         }
 
-        let popWidth = CGFloat(popoverRep.pixelsWide)
-        let popHeight = CGFloat(popoverRep.pixelsHigh)
+        let sbHeight: CGFloat = 60
+        let minTopOffset: CGFloat = 350
+        let defaultTopOffset: CGFloat = 450
+        let minBottomMargin: CGFloat = 48
+
+        var popWidth = CGFloat(popoverRep.pixelsWide)
+        var popHeight = CGFloat(popoverRep.pixelsHigh)
+        // 弹窗增高（如 3 个订阅额度分组）时优先上移状态栏并保持安全底边距；
+        // 若仍超出可用高度再按比例微缩，确保底部不被裁切。
+        let idealTopOffset = CGFloat(canvasHeight) - sbHeight - popHeight - minBottomMargin
+        let sbTopOffset = min(defaultTopOffset, max(minTopOffset, idealTopOffset))
+        let maxPopHeight = CGFloat(canvasHeight) - sbTopOffset - sbHeight - minBottomMargin
+        if popHeight > maxPopHeight, maxPopHeight > 0 {
+            let scale = maxPopHeight / popHeight
+            popWidth = (popWidth * scale).rounded()
+            popHeight = maxPopHeight.rounded()
+        }
+
+        let sbY = CGFloat(canvasHeight) - sbTopOffset - sbHeight
+
+        // 1. 绘制状态栏背景 (2880 全宽纯黑 macOS 原生状态栏底色)
+        let fullSBRect = CGRect(x: 0, y: sbY, width: CGFloat(canvasWidth), height: sbHeight)
+        context.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1.0))
+        context.fill(fullSBRect)
+
         let popX = (CGFloat(canvasWidth) - popWidth) / 2
-        let popY = CGFloat(canvasHeight) - 510 - popHeight
+        let popY = sbY - popHeight
         let popRect = CGRect(x: popX, y: popY, width: popWidth, height: popHeight)
 
         let statusBarFile = rootDir.appendingPathComponent("snapshots/status_bar.png")

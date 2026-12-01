@@ -2,7 +2,7 @@ AI Token Watch is a native macOS menu bar app for tracking token usage and estim
 
 Use the menu bar to quickly check today, this week, and this month. Open the main window to explore recent 30-day and 12-month trends, model rankings, provider share, project usage, and recent session details. Calendar heatmaps and charts make it easier to spot high-usage days, changing habits, and cost patterns.
 
-Subscription quota shows the remaining 5-hour and weekly quota for Claude and Codex right in the menu bar, with remaining percentages and reset times in the popover. Choose which periods each agent shows, in compact or detailed style. Quota is read only from records Claude Code and Codex save on your Mac (Claude requires selecting ~/.claude.json once in Settings), without calling quota APIs. Values depend on the latest local records; when a reset time passes with no new record, the app labels the result "Reset (estimated)".
+Subscription quota shows the remaining 5-hour and weekly quota for Claude, Codex, and Antigravity (Gemini) right in the menu bar, with remaining percentages and reset times in the popover. Choose which periods each agent shows, in compact or detailed style. Quota is read only from local records on your Mac (Claude requires selecting ~/.claude.json once in Settings; Codex and Antigravity reuse their authorized data folders), without calling quota APIs. Values depend on the latest local records; when a reset time passes with no new record, the app labels the result "Reset (estimated)".
 
 All features are free, including all 7 desktop widgets and menu bar subscription quota. No in-app purchase is required.
 
