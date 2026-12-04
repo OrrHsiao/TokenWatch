@@ -116,7 +116,7 @@ struct StatusBarQuotaImageRendererTests {
         #expect(detailedPixels > compactPixels)
     }
 
-    @Test("同一 Agent 同时展示 5H、7D 时为分段环：上段 5H、下段 7D，环外文本仍按周期左右排列")
+    @Test("同一 Agent 同时展示 5H、7D 时为分段环：下段长弧 5H、上段短弧 7D，环外文本仍按周期左右排列")
     func bothWindowsShareSplitRing() throws {
         let presentations = makePresentations(claudeUsed: (70, 40), codexUsed: (12, 2))
         func claudeGroup(style: StatusBarQuotaWindowStyle) throws -> StatusBarQuotaGroup {
@@ -140,10 +140,10 @@ struct StatusBarQuotaImageRendererTests {
         let compact = try claudeGroup(style: .compact)
         #expect(StatusBarQuotaLayout.groupWidth(for: compact, diameter: 22) == 22)
 
-        // 上段以 12 点为中心约 100°，下段以 6 点为中心约 200°，两侧各留约 30° 缺口；单个周期为以 12 点为中心的整环。
+        // 按 5H、7D 顺序：下段 5H 以 6 点为中心约 220°，上段 7D 以 12 点为中心约 110°，两侧各留约 15° 缺口；单个周期为以 12 点为中心的整环。
         #expect(StatusBarQuotaLayout.arcs(forRingCount: 2) == [
-            StatusBarQuotaArc(centerAngle: 90, sweep: 100),
-            StatusBarQuotaArc(centerAngle: -90, sweep: 200),
+            StatusBarQuotaArc(centerAngle: -90, sweep: 220),
+            StatusBarQuotaArc(centerAngle: 90, sweep: 110),
         ])
         #expect(StatusBarQuotaLayout.arcs(forRingCount: 1) == [StatusBarQuotaArc(centerAngle: 90, sweep: 360)])
 
@@ -154,17 +154,17 @@ struct StatusBarQuotaImageRendererTests {
         )
         func alpha(at angle: CGFloat) -> CGFloat { ringAlpha(in: rep, diameter: 22, angle: angle) }
         func isTrackOnly(_ angle: CGFloat) -> Bool { alpha(at: angle) > 0.1 && alpha(at: angle) < 0.5 }
-        // 约 2 点、10 点方向两处缺口完全留空。
-        #expect(alpha(at: 25) < 0.05)
-        #expect(alpha(at: 155) < 0.05)
-        // 上段剩余额度以 12 点为中心，已用额度从左右两端对称收回。
+        // 约 2 点、10 点方向两处缺口（20°–35°、145°–160°）中点完全留空。
+        #expect(alpha(at: 27.5) < 0.05)
+        #expect(alpha(at: 152.5) < 0.05)
+        // 上段 7D 剩余额度以 12 点为中心，已用额度从左右两端对称收回。
         #expect(alpha(at: 90) > 0.5)
-        #expect(isTrackOnly(60))
-        #expect(isTrackOnly(120))
-        // 下段剩余额度以 6 点为中心，已用额度从左右两端对称收回。
+        #expect(isTrackOnly(45))
+        #expect(isTrackOnly(135))
+        // 下段 5H 剩余额度以 6 点为中心，已用额度从左右两端对称收回。
         #expect(alpha(at: -90) > 0.5)
-        #expect(isTrackOnly(-10))
-        #expect(isTrackOnly(-170))
+        #expect(isTrackOnly(-30))
+        #expect(isTrackOnly(-150))
     }
 
     @Test("单个周期整环以 12 点为中心向两侧对称填充，缺口从 6 点方向出现")

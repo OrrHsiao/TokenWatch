@@ -12,10 +12,10 @@ struct StatusBarQuotaRing: Equatable {
 }
 
 /// 同一个 Agent 的额度窗口，共用一个圆环单元：
-/// 只展示一个周期时为单环；同时展示 5H、7D 时为上下两段的分段环，上段 5H、下段 7D。
+/// 只展示一个周期时为单环；同时展示 5H、7D 时为上下两段的分段环：下段长弧为 5H、上段短弧为 7D。
 struct StatusBarQuotaGroup: Equatable {
     let provider: SubscriptionQuotaProvider
-    /// 按 5H、7D 顺序排列：分段环依次对应上段、下段，环外文本从左到右排列。
+    /// 按 5H、7D 顺序排列：分段环依次对应下段长弧、上段短弧，环外文本从左到右排列。
     let rings: [StatusBarQuotaRing]
     /// 旧记录整体弱化。
     let isDimmed: Bool
@@ -80,11 +80,15 @@ enum StatusBarQuotaLayout {
     static let ringLineWidth: CGFloat = 1.75
     /// 图标与圆弧之间保留约 2pt 间隙（22pt 圆环内图标约 14pt）；单环与分段环一致。
     static let iconDiameterRatio: CGFloat = 0.64
-    /// 同时展示两个周期时，同一圆环拆成上下两段（比例取自用户给定的参考样式）：
-    /// 上段 5H 以 12 点为中心约占 100°，两侧约 10 点、2 点方向各留约 30° 可见缺口，下段 7D 占其余约 200°。
-    /// 22pt 圆环上缺口弦长约 5pt，抗锯齿后两段仍清晰分开。
-    static let splitTopArcSweep: CGFloat = 100
-    static let splitGapSweep: CGFloat = 30
+    /// 同时展示两个周期时，同一圆环拆成上下两段，5H : 7D 约 2 : 1：
+    /// 下段长弧为 5H，以 6 点为中心约占 220°；上段短弧为 7D，以 12 点为中心占其余约 110°；
+    /// 两段之间在约 10 点、2 点方向各留约 15° 可见缺口。
+    /// 5H 在一次会话内变化快、最常先触顶，用长弧可以看清细小变化；7D 一周才重置、变化慢，短弧已足够。
+    /// 长弧放在上方的样式经评审观感不佳，因此长弧放在下方、短弧在上方。
+    /// 缺口原为 30°（弦长约 5pt），整圈 1/6 留空显得松散；15° 在 22pt 圆环上弦长约 2.6pt，
+    /// 约为线宽的 1.5 倍、Retina 下约 5px，两段仍清晰分开。
+    static let splitFiveHourArcSweep: CGFloat = 220
+    static let splitGapSweep: CGFloat = 15
     /// 简洁模式叠加在图标中心的周期字号，尽量小以少遮挡 Agent 图标；
     /// Retina 下 5pt 镂空笔画约 2px 仍可辨认，4.5pt 起笔画只剩 1px、开始糊成一片。
     static let periodFontSize: CGFloat = 5
@@ -134,14 +138,15 @@ enum StatusBarQuotaLayout {
 
     /// 圆环单元中各周期对应的圆弧。
     /// - Parameter ringCount: 需展示的周期数（按 5H、7D 顺序）。
-    /// - Returns: 单个周期为以 12 点为中心的整环；两个周期时依次为以 12 点为中心的上段、以 6 点为中心的下段。
+    /// - Returns: 单个周期为以 12 点为中心的整环；两个周期时按 5H、7D 顺序依次为
+    ///   以 6 点为中心的下段长弧、以 12 点为中心的上段短弧。
     ///   剩余额度均从圆弧中点向两端对称铺开，额度减少时左右两端同时收缩：
     ///   整环的缺口从 6 点方向出现并向两侧扩大，上段、下段各自从靠近缺口的两端往中点收回。
     static func arcs(forRingCount ringCount: Int) -> [StatusBarQuotaArc] {
         guard ringCount > 1 else { return [StatusBarQuotaArc(centerAngle: 90, sweep: 360)] }
         return [
-            StatusBarQuotaArc(centerAngle: 90, sweep: splitTopArcSweep),
-            StatusBarQuotaArc(centerAngle: -90, sweep: 360 - splitTopArcSweep - 2 * splitGapSweep),
+            StatusBarQuotaArc(centerAngle: -90, sweep: splitFiveHourArcSweep),
+            StatusBarQuotaArc(centerAngle: 90, sweep: 360 - splitFiveHourArcSweep - 2 * splitGapSweep),
         ]
     }
 
@@ -411,7 +416,7 @@ enum StatusBarQuotaImageRenderer {
     }
 
     /// 绘制一个 Agent 的圆环单元：单个周期为整环；两个周期为同一圆环上的上下两段，
-    /// `rings[0]`（5H）在上段、`rings[1]`（7D）在下段，图标居中。
+    /// `rings[0]`（5H）为下段长弧、`rings[1]`（7D）为上段短弧，图标居中。
     private static func drawRings(
         _ rings: [StatusBarQuotaRing],
         icon: NSImage?,
