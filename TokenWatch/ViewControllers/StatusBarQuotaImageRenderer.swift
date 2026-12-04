@@ -1,6 +1,6 @@
 import AppKit
 
-/// 状态栏中单个额度窗口：Agent 圆环单元中的一层圆环；详细模式环外另有百分比与周期两行文本。
+/// 状态栏中单个额度窗口：Agent 圆环单元中的一段圆弧（单周期时为整环）；详细模式环外另有百分比与周期两行文本。
 struct StatusBarQuotaRing: Equatable {
     let shortLabel: String
     /// 0...1 的剩余比例；nil 表示没有可展示的值，绘制虚线灰环。
@@ -12,10 +12,10 @@ struct StatusBarQuotaRing: Equatable {
 }
 
 /// 同一个 Agent 的额度窗口，共用一个圆环单元：
-/// 只展示一个周期时为单环；同时展示 5H、7D 时为同心双环，外环 5H、内环 7D。
+/// 只展示一个周期时为单环；同时展示 5H、7D 时为上下两段的分段环，上段 5H、下段 7D。
 struct StatusBarQuotaGroup: Equatable {
     let provider: SubscriptionQuotaProvider
-    /// 按 5H、7D 顺序排列：圆环由外向内绘制，环外文本从左到右排列。
+    /// 按 5H、7D 顺序排列：分段环依次对应上段、下段，环外文本从左到右排列。
     let rings: [StatusBarQuotaRing]
     /// 旧记录整体弱化。
     let isDimmed: Bool
@@ -63,19 +63,28 @@ struct StatusBarQuotaModel: Equatable {
     }
 }
 
+/// 圆环单元中一个周期占据的圆弧，角度制、数学坐标（0° 为 3 点方向，逆时针为正）。
+struct StatusBarQuotaArc: Equatable {
+    /// 顺时针填充的起点，即圆弧可见范围的起始端。
+    let startAngle: CGFloat
+    /// 自起点顺时针的可见跨度；360 表示整环。
+    let sweep: CGFloat
+
+    var isFullCircle: Bool { sweep >= 360 }
+}
+
 /// 状态栏额度布局参数。
 enum StatusBarQuotaLayout {
     static let defaultRingDiameter: CGFloat = 22
     static let minimumRingDiameter: CGFloat = 20
     static let ringLineWidth: CGFloat = 1.75
-    /// 单环图标与圆弧之间保留约 2pt 间隙（22pt 圆环内图标约 14pt）。
+    /// 图标与圆弧之间保留约 2pt 间隙（22pt 圆环内图标约 14pt）；单环与分段环一致。
     static let iconDiameterRatio: CGFloat = 0.64
-    /// 同心双环在单环外径内容纳两层圆弧，线宽收细到 1.5pt（Retina 下 3px）；
-    /// 层间留 1pt（2px），避免两层圆弧在抗锯齿后连成一片。
-    static let nestedRingLineWidth: CGFloat = 1.5
-    static let nestedRingGap: CGFloat = 1
-    /// 同心双环图标与内环之间的间隙；22pt 圆环内图标约 11pt，20pt 时约 9pt。
-    static let nestedIconGap: CGFloat = 1.5
+    /// 同时展示两个周期时，同一圆环拆成上下两段（比例取自用户给定的参考样式）：
+    /// 上段 5H 以 12 点为中心约占 100°，两侧约 10 点、2 点方向各留约 30° 可见缺口，下段 7D 占其余约 200°。
+    /// 22pt 圆环上缺口弦长约 5pt，抗锯齿后两段仍清晰分开。
+    static let splitTopArcSweep: CGFloat = 100
+    static let splitGapSweep: CGFloat = 30
     /// 简洁模式叠加在图标中心的周期字号，尽量小以少遮挡 Agent 图标；
     /// Retina 下 5pt 镂空笔画约 2px 仍可辨认，4.5pt 起笔画只剩 1px、开始糊成一片。
     static let periodFontSize: CGFloat = 5
@@ -123,14 +132,18 @@ enum StatusBarQuotaLayout {
         .systemFont(ofSize: periodFontSize, weight: .bold)
     }
 
-    /// 圈内 Agent 图标边长：单环按 `iconDiameterRatio`；同心环从直径中扣除各层线宽、层间距与图标间隙。
-    /// - Parameters:
-    ///   - ringCount: 圆环层数。
-    ///   - diameter: 最外层圆环直径。
-    static func iconSide(ringCount: Int, diameter: CGFloat) -> CGFloat {
-        guard ringCount > 1 else { return diameter * iconDiameterRatio }
-        let ringsThickness = CGFloat(ringCount) * nestedRingLineWidth + CGFloat(ringCount - 1) * nestedRingGap
-        return diameter - 2 * (ringsThickness + nestedIconGap)
+    /// 圆环单元中各周期对应的圆弧。
+    /// - Parameter ringCount: 需展示的周期数（按 5H、7D 顺序）。
+    /// - Returns: 单个周期为 12 点起的整环；两个周期时依次为上段、下段，
+    ///   均按顺时针填充：上段自约 10 点方向起，下段自约 3 点方向起，与单环“顺时针填充剩余额度”的读法一致。
+    static func arcs(forRingCount ringCount: Int) -> [StatusBarQuotaArc] {
+        guard ringCount > 1 else { return [StatusBarQuotaArc(startAngle: 90, sweep: 360)] }
+        let topStart = 90 + splitTopArcSweep / 2
+        let bottomStart = topStart - splitTopArcSweep - splitGapSweep
+        return [
+            StatusBarQuotaArc(startAngle: topStart, sweep: splitTopArcSweep),
+            StatusBarQuotaArc(startAngle: bottomStart, sweep: 360 - splitTopArcSweep - 2 * splitGapSweep),
+        ]
     }
 
     /// 详细模式环外文本：剩余百分比在上、周期在下，与今日 token 的“数字 / 单位”排布一致。
@@ -398,23 +411,21 @@ enum StatusBarQuotaImageRenderer {
         }
     }
 
-    /// 绘制一个 Agent 的圆环单元：单个周期为一层圆环；多个周期为同心环，
-    /// `rings[0]` 在最外层，其余依次向内收一层线宽与层间距，图标居中。
+    /// 绘制一个 Agent 的圆环单元：单个周期为整环；两个周期为同一圆环上的上下两段，
+    /// `rings[0]`（5H）在上段、`rings[1]`（7D）在下段，图标居中。
     private static func drawRings(
         _ rings: [StatusBarQuotaRing],
         icon: NSImage?,
         in rect: NSRect,
         context: CGContext
     ) {
-        let isNested = rings.count > 1
-        let lineWidth = isNested ? StatusBarQuotaLayout.nestedRingLineWidth : StatusBarQuotaLayout.ringLineWidth
+        let isSplit = rings.count > 1
         let labelColor = NSColor.labelColor
-        for (index, ring) in rings.enumerated() {
-            let inset = CGFloat(index) * (lineWidth + StatusBarQuotaLayout.nestedRingGap)
-            drawRing(ring, in: rect.insetBy(dx: inset, dy: inset), lineWidth: lineWidth)
+        for (ring, arc) in zip(rings, StatusBarQuotaLayout.arcs(forRingCount: rings.count)) {
+            drawRing(ring, arc: arc, in: rect, lineWidth: StatusBarQuotaLayout.ringLineWidth)
         }
 
-        let iconSide = StatusBarQuotaLayout.iconSide(ringCount: rings.count, diameter: rect.width)
+        let iconSide = rect.width * StatusBarQuotaLayout.iconDiameterRatio
         let iconRect = NSRect(
             x: rect.midX - iconSide / 2,
             y: rect.midY - iconSide / 2,
@@ -431,20 +442,54 @@ enum StatusBarQuotaImageRenderer {
             context.setBlendMode(.normal)
         }
         // 详细模式的周期已在环外第二行；简洁模式没有环外文本，单环时周期仍叠加在图标中心。
-        // 同心环的两个周期无法同时叠加，且图标更小，改由内外层区分周期。
-        if !isNested, let ring = rings.first, !ring.showsValue {
+        // 分段环的两个周期无法同时叠加，改由上下两段区分周期。
+        if !isSplit, let ring = rings.first, !ring.showsValue {
             drawPeriodLabel(ring.shortLabel, centeredIn: iconRect, color: labelColor, context: context)
         }
         context.endTransparencyLayer()
     }
 
-    /// 绘制一层额度圆环：已用额度轨道（无数据时为虚线灰环）与剩余额度圆弧。
-    private static func drawRing(_ ring: StatusBarQuotaRing, in rect: NSRect, lineWidth: CGFloat) {
+    /// 在圆环指定圆弧上绘制一个周期：已用额度轨道（无数据时为虚线灰色）与剩余额度圆弧，
+    /// 剩余额度自圆弧起点顺时针填充。
+    private static func drawRing(
+        _ ring: StatusBarQuotaRing,
+        arc: StatusBarQuotaArc,
+        in rect: NSRect,
+        lineWidth: CGFloat
+    ) {
         let labelColor = NSColor.labelColor
+        let center = NSPoint(x: rect.midX, y: rect.midY)
+        let radius = (rect.width - lineWidth) / 2
+        // 分段圆弧使用圆头，圆头会沿圆周多出半个线宽；路径两端各收回对应角度，
+        // 使可见端点落在设计角度上，缺口大小不随线宽变化。
+        let capInset = arc.isFullCircle ? 0 : (lineWidth / 2) / radius * 180 / .pi
 
-        let track = NSBezierPath(ovalIn: rect.insetBy(dx: lineWidth / 2, dy: lineWidth / 2))
+        func arcPath(from startAngle: CGFloat, sweep: CGFloat) -> NSBezierPath {
+            let path = NSBezierPath()
+            path.appendArc(
+                withCenter: center,
+                radius: radius,
+                startAngle: startAngle,
+                endAngle: startAngle - sweep,
+                clockwise: true
+            )
+            path.lineWidth = lineWidth
+            return path
+        }
+
+        let isUnknown = ring.remainingFraction == nil
+        // 圆头会把 2pt 虚线段连成实线，虚线轨道保持平头并铺满可见范围；实线轨道与填充圆弧共用圆头端点。
+        let track: NSBezierPath
+        if arc.isFullCircle {
+            track = NSBezierPath(ovalIn: rect.insetBy(dx: lineWidth / 2, dy: lineWidth / 2))
+        } else if isUnknown {
+            track = arcPath(from: arc.startAngle, sweep: arc.sweep)
+        } else {
+            track = arcPath(from: arc.startAngle - capInset, sweep: arc.sweep - 2 * capInset)
+            track.lineCapStyle = .round
+        }
         track.lineWidth = lineWidth
-        if ring.remainingFraction == nil {
+        if isUnknown {
             let dash = StatusBarQuotaLayout.unknownTrackDash
             track.setLineDash(dash, count: dash.count, phase: 0)
             labelColor.withAlphaComponent(StatusBarQuotaLayout.unknownTrackAlpha).setStroke()
@@ -454,20 +499,15 @@ enum StatusBarQuotaImageRenderer {
         track.stroke()
 
         guard let fraction = ring.remainingFraction, fraction > 0 else { return }
-        // 12 点方向起顺时针填充剩余额度。
         let clampedFraction = min(fraction, 1)
-        let arc = NSBezierPath()
-        arc.appendArc(
-            withCenter: NSPoint(x: rect.midX, y: rect.midY),
-            radius: (rect.width - lineWidth) / 2,
-            startAngle: 90,
-            endAngle: 90 - 360 * clampedFraction,
-            clockwise: true
+        let fill = arcPath(
+            from: arc.startAngle - capInset,
+            sweep: (arc.sweep - 2 * capInset) * clampedFraction
         )
-        arc.lineWidth = lineWidth
-        arc.lineCapStyle = clampedFraction >= 1 ? .butt : .round
+        // 整环满额时首尾相接，圆头会在 12 点处叠出凸起，改用平头。
+        fill.lineCapStyle = arc.isFullCircle && clampedFraction >= 1 ? .butt : .round
         arcColor(for: ring.severity).setStroke()
-        arc.stroke()
+        fill.stroke()
     }
 
     /// 周期与图标共享同一中心：先描一圈细外沿，再把字面从图标中镂空，

@@ -83,7 +83,7 @@ struct StatusBarQuotaImageRendererTests {
         let detailedWidth = StatusBarQuotaLayout.imageSize(for: detailed).width
         let compactWidth = StatusBarQuotaLayout.imageSize(for: compact).width
         #expect(abs(detailedWidth - compactWidth - valueWidths) <= 1)
-        // 每个 Agent 一个同心双环 + 1 个分组间距。
+        // 每个 Agent 一个分段环 + 1 个分组间距。
         #expect(compactWidth == ceil(2 * 22 + StatusBarQuotaLayout.providerSpacing))
         #expect(StatusBarQuotaImageRenderer.makeImage(for: compact).size.width == compactWidth)
     }
@@ -116,9 +116,9 @@ struct StatusBarQuotaImageRendererTests {
         #expect(detailedPixels > compactPixels)
     }
 
-    @Test("同一 Agent 同时展示 5H、7D 时合并为同心双环：外环 5H、内环 7D，环外文本仍按周期左右排列")
-    func bothWindowsMergeIntoConcentricRings() throws {
-        let presentations = makePresentations(claudeUsed: (32, 14), codexUsed: (12, 2))
+    @Test("同一 Agent 同时展示 5H、7D 时为分段环：上段 5H、下段 7D，环外文本仍按周期左右排列")
+    func bothWindowsShareSplitRing() throws {
+        let presentations = makePresentations(claudeUsed: (70, 14), codexUsed: (12, 2))
         func claudeGroup(style: StatusBarQuotaWindowStyle) throws -> StatusBarQuotaGroup {
             let model = StatusBarQuotaModel.make(
                 presentations: presentations,
@@ -130,7 +130,7 @@ struct StatusBarQuotaImageRendererTests {
 
         // 详细模式每个周期仍是“百分比 / 周期”两行，两段从左到右排在圆环右侧。
         let detailed = try claudeGroup(style: .detailed)
-        #expect(detailed.rings.map { StatusBarQuotaLayout.valueText(for: $0).string } == ["68%\n5H", "86%\n7D"])
+        #expect(detailed.rings.map { StatusBarQuotaLayout.valueText(for: $0).string } == ["30%\n5H", "86%\n7D"])
         #expect(StatusBarQuotaLayout.groupWidth(for: detailed, diameter: 22) == 22
             + StatusBarQuotaLayout.ringToValueSpacing
             + StatusBarQuotaLayout.valueSize(for: detailed.rings[0]).width
@@ -140,29 +140,28 @@ struct StatusBarQuotaImageRendererTests {
         let compact = try claudeGroup(style: .compact)
         #expect(StatusBarQuotaLayout.groupWidth(for: compact, diameter: 22) == 22)
 
-        // 沿圆心竖线取样：外环与内环之间（半径 8.5–9.5pt）留空，内环（半径 7–8.5pt）绘制出剩余额度圆弧。
-        let image = StatusBarQuotaImageRenderer.makeImage(
-            for: StatusBarQuotaModel(groups: [compact], ringDiameter: 22)
+        // 上段以 12 点为中心约 100°，下段约 200°，两侧各留约 30° 缺口；单个周期仍为 12 点起的整环。
+        #expect(StatusBarQuotaLayout.arcs(forRingCount: 2) == [
+            StatusBarQuotaArc(startAngle: 140, sweep: 100),
+            StatusBarQuotaArc(startAngle: 10, sweep: 200),
+        ])
+        #expect(StatusBarQuotaLayout.arcs(forRingCount: 1) == [StatusBarQuotaArc(startAngle: 90, sweep: 360)])
+
+        // 沿圆环中心线取样（角度为数学坐标，0° 为 3 点方向）：5H 剩余 30%，7D 剩余 86%。
+        let rep = try rasterize(
+            StatusBarQuotaImageRenderer.makeImage(for: StatusBarQuotaModel(groups: [compact], ringDiameter: 22)),
+            scale: 2
         )
-        let outerInnerEdge = 11 - StatusBarQuotaLayout.nestedRingLineWidth
-        let innerRingCenter = outerInnerEdge - StatusBarQuotaLayout.nestedRingGap
-            - StatusBarQuotaLayout.nestedRingLineWidth / 2
-        let gapPixels = try opaquePixelCount(
-            in: image,
-            rect: NSRect(
-                x: 11,
-                y: 11 + outerInnerEdge - StatusBarQuotaLayout.nestedRingGap,
-                width: 0.5,
-                height: StatusBarQuotaLayout.nestedRingGap
-            )
-        )
-        let innerArcPixels = try opaquePixelCount(
-            in: image,
-            rect: NSRect(x: 11, y: 11 + innerRingCenter - 0.25, width: 0.5, height: 0.5)
-        )
-        #expect(gapPixels == 0)
-        #expect(innerArcPixels > 0)
-        #expect(StatusBarQuotaLayout.iconSide(ringCount: 2, diameter: 22) == 11)
+        func alpha(at angle: CGFloat) -> CGFloat { ringAlpha(in: rep, diameter: 22, angle: angle) }
+        // 约 2 点、10 点方向两处缺口完全留空。
+        #expect(alpha(at: 25) < 0.05)
+        #expect(alpha(at: 155) < 0.05)
+        // 上段自 10 点方向起顺时针填充：起点附近为剩余额度圆弧，越过 12 点后只剩已用额度轨道。
+        #expect(alpha(at: 125) > 0.5)
+        #expect(alpha(at: 70) > 0.1 && alpha(at: 70) < 0.5)
+        // 下段自 3 点方向起顺时针填充：6 点为剩余额度圆弧，9 点只剩已用额度轨道。
+        #expect(alpha(at: -90) > 0.5)
+        #expect(alpha(at: -180) > 0.1 && alpha(at: -180) < 0.5)
     }
 
     @Test("无数据保留周期标签并使用虚线灰环与 —；旧记录整体弱化")
@@ -361,6 +360,17 @@ struct StatusBarQuotaImageRendererTests {
         }
         NSGraphicsContext.restoreGraphicsState()
         return rep
+    }
+
+    /// 圆环中心线上指定角度（数学坐标，0° 为 3 点方向）处像素的透明度；圆心位于图像左侧首个圆环单元中心。
+    private func ringAlpha(in rep: NSBitmapImageRep, diameter: CGFloat, angle: CGFloat) -> CGFloat {
+        let scale = CGFloat(rep.pixelsWide) / rep.size.width
+        let radius = (diameter - StatusBarQuotaLayout.ringLineWidth) / 2
+        let radians = angle * .pi / 180
+        let x = diameter / 2 + radius * cos(radians)
+        let y = rep.size.height / 2 + radius * sin(radians)
+        // 位图行号自上而下。
+        return rep.colorAt(x: Int(x * scale), y: Int((rep.size.height - y) * scale))?.alphaComponent ?? 0
     }
 
     /// 指定列范围（点坐标）内可见像素的外接尺寸（点）。
