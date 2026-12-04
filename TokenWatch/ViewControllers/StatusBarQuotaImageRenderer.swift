@@ -112,9 +112,10 @@ enum StatusBarQuotaLayout {
     /// 可见间隔约 4.25pt，与圆环到百分比一致。
     static let todayTokensSymbolToTitleSpacing: CGFloat = 3.25
     static let dimmedAlpha: CGFloat = 0.55
-    /// 已用额度轨道相对 labelColor 的透明度：0.22 在浅色状态栏上几乎看不见已用部分，
-    /// 提高到 0.4 使已用段清晰可辨，同时仍明显弱于剩余额度圆弧。
-    static let usedTrackAlpha: CGFloat = 0.4
+    /// 已用额度轨道相对 labelColor 的透明度：0.22 在浅色状态栏上几乎看不见已用部分；
+    /// 0.4 在透出壁纸的实际状态栏上仍难以分辨，提高到 0.6 使已用段清楚可见，
+    /// 同时仍明显弱于以 labelColor 原色绘制的剩余额度圆弧。
+    static let usedTrackAlpha: CGFloat = 0.6
     /// 无数据虚线灰环的透明度与线段 / 间隔。
     static let unknownTrackAlpha: CGFloat = 0.45
     static let unknownTrackDash: [CGFloat] = [2, 2]

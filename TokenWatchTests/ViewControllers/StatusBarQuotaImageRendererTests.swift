@@ -153,16 +153,17 @@ struct StatusBarQuotaImageRendererTests {
             scale: 2
         )
         func alpha(at angle: CGFloat) -> CGFloat { ringAlpha(in: rep, diameter: 22, angle: angle) }
-        func isTrackOnly(_ angle: CGFloat) -> Bool { alpha(at: angle) > 0.1 && alpha(at: angle) < 0.5 }
+        // 浅色外观下 labelColor 约为 0.85 透明度的黑：剩余额度圆弧约 0.85（低额度强调色为 1），已用轨道约 0.85 × 0.6 ≈ 0.51。
+        func isTrackOnly(_ angle: CGFloat) -> Bool { (0.3..<0.7).contains(alpha(at: angle)) }
         // 约 2 点、10 点方向两处缺口（20°–35°、145°–160°）中点完全留空。
         #expect(alpha(at: 27.5) < 0.05)
         #expect(alpha(at: 152.5) < 0.05)
         // 上段 7D 剩余额度以 12 点为中心，已用额度从左右两端对称收回。
-        #expect(alpha(at: 90) > 0.5)
+        #expect(alpha(at: 90) > 0.75)
         #expect(isTrackOnly(45))
         #expect(isTrackOnly(135))
         // 下段 5H 剩余额度以 6 点为中心，已用额度从左右两端对称收回。
-        #expect(alpha(at: -90) > 0.5)
+        #expect(alpha(at: -90) > 0.75)
         #expect(isTrackOnly(-30))
         #expect(isTrackOnly(-150))
     }
@@ -180,11 +181,12 @@ struct StatusBarQuotaImageRendererTests {
 
         let rep = try rasterize(StatusBarQuotaImageRenderer.makeImage(for: model), scale: 2)
         func alpha(at angle: CGFloat) -> CGFloat { ringAlpha(in: rep, diameter: 22, angle: angle) }
-        func isTrackOnly(_ angle: CGFloat) -> Bool { alpha(at: angle) > 0.1 && alpha(at: angle) < 0.5 }
+        // 浅色外观下 labelColor 约为 0.85 透明度的黑：剩余额度圆弧约 0.85（低额度强调色为 1），已用轨道约 0.85 × 0.6 ≈ 0.51。
+        func isTrackOnly(_ angle: CGFloat) -> Bool { (0.3..<0.7).contains(alpha(at: angle)) }
         // 剩余 40% 约为以 12 点为中心的 144°：左右对称位置同为剩余额度圆弧或同为已用轨道。
-        #expect(alpha(at: 90) > 0.5)
-        #expect(alpha(at: 40) > 0.5)
-        #expect(alpha(at: 140) > 0.5)
+        #expect(alpha(at: 90) > 0.75)
+        #expect(alpha(at: 40) > 0.75)
+        #expect(alpha(at: 140) > 0.75)
         #expect(isTrackOnly(0))
         #expect(isTrackOnly(180))
         #expect(isTrackOnly(-90))
