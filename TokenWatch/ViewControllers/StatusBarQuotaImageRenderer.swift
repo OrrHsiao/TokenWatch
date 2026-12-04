@@ -65,9 +65,9 @@ struct StatusBarQuotaModel: Equatable {
 
 /// 圆环单元中一个周期占据的圆弧，角度制、数学坐标（0° 为 3 点方向，逆时针为正）。
 struct StatusBarQuotaArc: Equatable {
-    /// 顺时针填充的起点，即圆弧可见范围的起始端。
-    let startAngle: CGFloat
-    /// 自起点顺时针的可见跨度；360 表示整环。
+    /// 圆弧可见范围的中点；剩余额度以此为中心向两端对称铺开，额度减少时左右两端同时收缩。
+    let centerAngle: CGFloat
+    /// 以中点为中心的可见跨度；360 表示整环。
     let sweep: CGFloat
 
     var isFullCircle: Bool { sweep >= 360 }
@@ -134,15 +134,14 @@ enum StatusBarQuotaLayout {
 
     /// 圆环单元中各周期对应的圆弧。
     /// - Parameter ringCount: 需展示的周期数（按 5H、7D 顺序）。
-    /// - Returns: 单个周期为 12 点起的整环；两个周期时依次为上段、下段，
-    ///   均按顺时针填充：上段自约 10 点方向起，下段自约 3 点方向起，与单环“顺时针填充剩余额度”的读法一致。
+    /// - Returns: 单个周期为以 12 点为中心的整环；两个周期时依次为以 12 点为中心的上段、以 6 点为中心的下段。
+    ///   剩余额度均从圆弧中点向两端对称铺开，额度减少时左右两端同时收缩：
+    ///   整环的缺口从 6 点方向出现并向两侧扩大，上段、下段各自从靠近缺口的两端往中点收回。
     static func arcs(forRingCount ringCount: Int) -> [StatusBarQuotaArc] {
-        guard ringCount > 1 else { return [StatusBarQuotaArc(startAngle: 90, sweep: 360)] }
-        let topStart = 90 + splitTopArcSweep / 2
-        let bottomStart = topStart - splitTopArcSweep - splitGapSweep
+        guard ringCount > 1 else { return [StatusBarQuotaArc(centerAngle: 90, sweep: 360)] }
         return [
-            StatusBarQuotaArc(startAngle: topStart, sweep: splitTopArcSweep),
-            StatusBarQuotaArc(startAngle: bottomStart, sweep: 360 - splitTopArcSweep - 2 * splitGapSweep),
+            StatusBarQuotaArc(centerAngle: 90, sweep: splitTopArcSweep),
+            StatusBarQuotaArc(centerAngle: -90, sweep: 360 - splitTopArcSweep - 2 * splitGapSweep),
         ]
     }
 
@@ -450,7 +449,7 @@ enum StatusBarQuotaImageRenderer {
     }
 
     /// 在圆环指定圆弧上绘制一个周期：已用额度轨道（无数据时为虚线灰色）与剩余额度圆弧，
-    /// 剩余额度自圆弧起点顺时针填充。
+    /// 剩余额度以圆弧中点为中心向两端对称铺开，已用部分平均分布在左右两端。
     private static func drawRing(
         _ ring: StatusBarQuotaRing,
         arc: StatusBarQuotaArc,
@@ -464,13 +463,14 @@ enum StatusBarQuotaImageRenderer {
         // 使可见端点落在设计角度上，缺口大小不随线宽变化。
         let capInset = arc.isFullCircle ? 0 : (lineWidth / 2) / radius * 180 / .pi
 
-        func arcPath(from startAngle: CGFloat, sweep: CGFloat) -> NSBezierPath {
+        /// 以 `centerAngle` 为中点、两侧各占 `sweep / 2` 的圆弧路径。
+        func arcPath(sweep: CGFloat) -> NSBezierPath {
             let path = NSBezierPath()
             path.appendArc(
                 withCenter: center,
                 radius: radius,
-                startAngle: startAngle,
-                endAngle: startAngle - sweep,
+                startAngle: arc.centerAngle + sweep / 2,
+                endAngle: arc.centerAngle - sweep / 2,
                 clockwise: true
             )
             path.lineWidth = lineWidth
@@ -483,9 +483,9 @@ enum StatusBarQuotaImageRenderer {
         if arc.isFullCircle {
             track = NSBezierPath(ovalIn: rect.insetBy(dx: lineWidth / 2, dy: lineWidth / 2))
         } else if isUnknown {
-            track = arcPath(from: arc.startAngle, sweep: arc.sweep)
+            track = arcPath(sweep: arc.sweep)
         } else {
-            track = arcPath(from: arc.startAngle - capInset, sweep: arc.sweep - 2 * capInset)
+            track = arcPath(sweep: arc.sweep - 2 * capInset)
             track.lineCapStyle = .round
         }
         track.lineWidth = lineWidth
@@ -500,11 +500,8 @@ enum StatusBarQuotaImageRenderer {
 
         guard let fraction = ring.remainingFraction, fraction > 0 else { return }
         let clampedFraction = min(fraction, 1)
-        let fill = arcPath(
-            from: arc.startAngle - capInset,
-            sweep: (arc.sweep - 2 * capInset) * clampedFraction
-        )
-        // 整环满额时首尾相接，圆头会在 12 点处叠出凸起，改用平头。
+        let fill = arcPath(sweep: (arc.sweep - 2 * capInset) * clampedFraction)
+        // 整环满额时首尾在 6 点处相接，圆头会在接缝处叠出凸起，改用平头。
         fill.lineCapStyle = arc.isFullCircle && clampedFraction >= 1 ? .butt : .round
         arcColor(for: ring.severity).setStroke()
         fill.stroke()

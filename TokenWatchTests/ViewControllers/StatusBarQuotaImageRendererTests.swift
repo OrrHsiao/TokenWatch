@@ -118,7 +118,7 @@ struct StatusBarQuotaImageRendererTests {
 
     @Test("同一 Agent 同时展示 5H、7D 时为分段环：上段 5H、下段 7D，环外文本仍按周期左右排列")
     func bothWindowsShareSplitRing() throws {
-        let presentations = makePresentations(claudeUsed: (70, 14), codexUsed: (12, 2))
+        let presentations = makePresentations(claudeUsed: (70, 40), codexUsed: (12, 2))
         func claudeGroup(style: StatusBarQuotaWindowStyle) throws -> StatusBarQuotaGroup {
             let model = StatusBarQuotaModel.make(
                 presentations: presentations,
@@ -130,7 +130,7 @@ struct StatusBarQuotaImageRendererTests {
 
         // 详细模式每个周期仍是“百分比 / 周期”两行，两段从左到右排在圆环右侧。
         let detailed = try claudeGroup(style: .detailed)
-        #expect(detailed.rings.map { StatusBarQuotaLayout.valueText(for: $0).string } == ["30%\n5H", "86%\n7D"])
+        #expect(detailed.rings.map { StatusBarQuotaLayout.valueText(for: $0).string } == ["30%\n5H", "60%\n7D"])
         #expect(StatusBarQuotaLayout.groupWidth(for: detailed, diameter: 22) == 22
             + StatusBarQuotaLayout.ringToValueSpacing
             + StatusBarQuotaLayout.valueSize(for: detailed.rings[0]).width
@@ -140,28 +140,54 @@ struct StatusBarQuotaImageRendererTests {
         let compact = try claudeGroup(style: .compact)
         #expect(StatusBarQuotaLayout.groupWidth(for: compact, diameter: 22) == 22)
 
-        // 上段以 12 点为中心约 100°，下段约 200°，两侧各留约 30° 缺口；单个周期仍为 12 点起的整环。
+        // 上段以 12 点为中心约 100°，下段以 6 点为中心约 200°，两侧各留约 30° 缺口；单个周期为以 12 点为中心的整环。
         #expect(StatusBarQuotaLayout.arcs(forRingCount: 2) == [
-            StatusBarQuotaArc(startAngle: 140, sweep: 100),
-            StatusBarQuotaArc(startAngle: 10, sweep: 200),
+            StatusBarQuotaArc(centerAngle: 90, sweep: 100),
+            StatusBarQuotaArc(centerAngle: -90, sweep: 200),
         ])
-        #expect(StatusBarQuotaLayout.arcs(forRingCount: 1) == [StatusBarQuotaArc(startAngle: 90, sweep: 360)])
+        #expect(StatusBarQuotaLayout.arcs(forRingCount: 1) == [StatusBarQuotaArc(centerAngle: 90, sweep: 360)])
 
-        // 沿圆环中心线取样（角度为数学坐标，0° 为 3 点方向）：5H 剩余 30%，7D 剩余 86%。
+        // 沿圆环中心线取样（角度为数学坐标，0° 为 3 点方向）：5H 剩余 30%，7D 剩余 60%。
         let rep = try rasterize(
             StatusBarQuotaImageRenderer.makeImage(for: StatusBarQuotaModel(groups: [compact], ringDiameter: 22)),
             scale: 2
         )
         func alpha(at angle: CGFloat) -> CGFloat { ringAlpha(in: rep, diameter: 22, angle: angle) }
+        func isTrackOnly(_ angle: CGFloat) -> Bool { alpha(at: angle) > 0.1 && alpha(at: angle) < 0.5 }
         // 约 2 点、10 点方向两处缺口完全留空。
         #expect(alpha(at: 25) < 0.05)
         #expect(alpha(at: 155) < 0.05)
-        // 上段自 10 点方向起顺时针填充：起点附近为剩余额度圆弧，越过 12 点后只剩已用额度轨道。
-        #expect(alpha(at: 125) > 0.5)
-        #expect(alpha(at: 70) > 0.1 && alpha(at: 70) < 0.5)
-        // 下段自 3 点方向起顺时针填充：6 点为剩余额度圆弧，9 点只剩已用额度轨道。
+        // 上段剩余额度以 12 点为中心，已用额度从左右两端对称收回。
+        #expect(alpha(at: 90) > 0.5)
+        #expect(isTrackOnly(60))
+        #expect(isTrackOnly(120))
+        // 下段剩余额度以 6 点为中心，已用额度从左右两端对称收回。
         #expect(alpha(at: -90) > 0.5)
-        #expect(alpha(at: -180) > 0.1 && alpha(at: -180) < 0.5)
+        #expect(isTrackOnly(-10))
+        #expect(isTrackOnly(-170))
+    }
+
+    @Test("单个周期整环以 12 点为中心向两侧对称填充，缺口从 6 点方向出现")
+    func singleRingDepletesSymmetrically() throws {
+        let model = StatusBarQuotaModel.make(
+            presentations: makePresentations(claudeUsed: (60, 14), codexUsed: (12, 2)),
+            configuration: { provider, kind in
+                .init(isVisible: provider == .claude && kind == .fiveHour, style: .detailed)
+            },
+            ringDiameter: 22
+        )
+        #expect(model.groups.first?.rings.first?.remainingFraction == 0.4)
+
+        let rep = try rasterize(StatusBarQuotaImageRenderer.makeImage(for: model), scale: 2)
+        func alpha(at angle: CGFloat) -> CGFloat { ringAlpha(in: rep, diameter: 22, angle: angle) }
+        func isTrackOnly(_ angle: CGFloat) -> Bool { alpha(at: angle) > 0.1 && alpha(at: angle) < 0.5 }
+        // 剩余 40% 约为以 12 点为中心的 144°：左右对称位置同为剩余额度圆弧或同为已用轨道。
+        #expect(alpha(at: 90) > 0.5)
+        #expect(alpha(at: 40) > 0.5)
+        #expect(alpha(at: 140) > 0.5)
+        #expect(isTrackOnly(0))
+        #expect(isTrackOnly(180))
+        #expect(isTrackOnly(-90))
     }
 
     @Test("无数据保留周期标签并使用虚线灰环与 —；旧记录整体弱化")
