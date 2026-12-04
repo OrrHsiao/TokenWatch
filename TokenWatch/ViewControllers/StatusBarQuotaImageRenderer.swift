@@ -80,6 +80,11 @@ enum StatusBarQuotaLayout {
     static let ringLineWidth: CGFloat = 1.75
     /// 图标与圆弧之间保留约 2pt 间隙（22pt 圆环内图标约 14pt）；单环与分段环一致。
     static let iconDiameterRatio: CGFloat = 0.64
+    /// Antigravity 图标在 `iconDiameterRatio` 基础上的额外缩放。
+    /// 其 "A" 字形两脚伸到画布左下、右下角，最远点距中心约为边长的 0.67，
+    /// 而 Claude、Codex 大致为圆形，约 0.51–0.55；按同一尺寸绘制时脚尖会压到圆环内沿。
+    /// 缩到 0.8 后最远点约 0.54 边长，与 Claude 相当，和圆弧之间留出相近的间隙。
+    static let antigravityIconScale: CGFloat = 0.8
     /// 同时展示两个周期时，同一圆环拆成上下两段，5H : 7D 约 2 : 1：
     /// 下段长弧为 5H，以 6 点为中心约占 220°；上段短弧为 7D，以 12 点为中心占其余约 110°；
     /// 两段之间在约 10 点、2 点方向各留约 15° 可见缺口。
@@ -135,6 +140,18 @@ enum StatusBarQuotaLayout {
 
     static var periodFont: NSFont {
         .systemFont(ofSize: periodFontSize, weight: .bold)
+    }
+
+    /// 按 Agent 返回圈内图标相对 `iconDiameterRatio` 的缩放，使不同外形的图标与圆弧保留相近间隙。
+    /// - Parameter provider: 订阅额度来源工具。
+    /// - Returns: 1 表示按标准尺寸绘制。
+    static func iconScale(for provider: SubscriptionQuotaProvider) -> CGFloat {
+        switch provider {
+        case .claude, .codex:
+            return 1
+        case .antigravity:
+            return antigravityIconScale
+        }
     }
 
     /// 圆环单元中各周期对应的圆弧。
@@ -395,7 +412,13 @@ enum StatusBarQuotaImageRenderer {
             }
             context.beginTransparencyLayer(auxiliaryInfo: nil)
             let ringRect = NSRect(x: x, y: (height - diameter) / 2, width: diameter, height: diameter)
-            drawRings(group.rings, icon: icons[group.provider], in: ringRect, context: context)
+            drawRings(
+                group.rings,
+                icon: icons[group.provider],
+                iconScale: StatusBarQuotaLayout.iconScale(for: group.provider),
+                in: ringRect,
+                context: context
+            )
             x += diameter
             for (valueIndex, ring) in group.rings.filter(\.showsValue).enumerated() {
                 x += valueIndex == 0 ? StatusBarQuotaLayout.ringToValueSpacing : StatusBarQuotaLayout.windowSpacing
@@ -418,9 +441,11 @@ enum StatusBarQuotaImageRenderer {
 
     /// 绘制一个 Agent 的圆环单元：单个周期为整环；两个周期为同一圆环上的上下两段，
     /// `rings[0]`（5H）为下段长弧、`rings[1]`（7D）为上段短弧，图标居中。
+    /// `iconScale` 为该 Agent 图标相对标准尺寸的缩放，见 `StatusBarQuotaLayout.iconScale(for:)`。
     private static func drawRings(
         _ rings: [StatusBarQuotaRing],
         icon: NSImage?,
+        iconScale: CGFloat,
         in rect: NSRect,
         context: CGContext
     ) {
@@ -430,7 +455,7 @@ enum StatusBarQuotaImageRenderer {
             drawRing(ring, arc: arc, in: rect, lineWidth: StatusBarQuotaLayout.ringLineWidth)
         }
 
-        let iconSide = rect.width * StatusBarQuotaLayout.iconDiameterRatio
+        let iconSide = rect.width * StatusBarQuotaLayout.iconDiameterRatio * iconScale
         let iconRect = NSRect(
             x: rect.midX - iconSide / 2,
             y: rect.midY - iconSide / 2,

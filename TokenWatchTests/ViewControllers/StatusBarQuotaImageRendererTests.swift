@@ -339,6 +339,42 @@ struct StatusBarQuotaImageRendererTests {
         #expect(ringInnerRadius - iconRadius >= 2)
     }
 
+    @Test("各 Agent 图标实际绘制的最远点与圆环内沿之间留空（Antigravity 单独缩小）")
+    func everyAgentIconKeepsVisibleGapFromRing() throws {
+        for diameter in [StatusBarQuotaLayout.minimumRingDiameter, StatusBarQuotaLayout.defaultRingDiameter] {
+            for provider in SubscriptionQuotaProvider.allCases {
+                let ring = StatusBarQuotaRing(
+                    shortLabel: "5H",
+                    remainingFraction: 1,
+                    valueText: "100%",
+                    severity: .normal,
+                    showsValue: true
+                )
+                let model = StatusBarQuotaModel(
+                    groups: [StatusBarQuotaGroup(provider: provider, rings: [ring], isDimmed: false)],
+                    ringDiameter: diameter
+                )
+                let scale: CGFloat = 4
+                let rep = try rasterize(StatusBarQuotaImageRenderer.makeImage(for: model), scale: scale)
+                // 圆环内沿往内 0.4–1pt 的环带内不应有任何图标像素。
+                let ringInnerRadius = diameter / 2 - StatusBarQuotaLayout.ringLineWidth
+                let band = (ringInnerRadius - 1)...(ringInnerRadius - 0.4)
+                let center = NSPoint(x: diameter / 2, y: rep.size.height / 2)
+                var intrudingPixels = 0
+                for x in 0..<Int(diameter * scale) {
+                    for y in 0..<rep.pixelsHigh {
+                        let point = NSPoint(x: (CGFloat(x) + 0.5) / scale, y: rep.size.height - (CGFloat(y) + 0.5) / scale)
+                        let distance = hypot(point.x - center.x, point.y - center.y)
+                        if band.contains(distance), (rep.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.1 {
+                            intrudingPixels += 1
+                        }
+                    }
+                }
+                #expect(intrudingPixels == 0, "\(provider) @ \(diameter)pt")
+            }
+        }
+    }
+
     @Test("圆环直径在 20–22pt 候选范围内跟随状态栏高度")
     func ringDiameterFollowsStatusBarThickness() {
         #expect(StatusBarQuotaLayout.ringDiameter(forStatusBarThickness: 24) == 22)
