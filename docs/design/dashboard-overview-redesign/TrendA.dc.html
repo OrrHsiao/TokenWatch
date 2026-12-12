@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>趋势图 A · 读数式堆叠柱</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<section style="box-sizing:border-box;width:100%;padding:14px 16px 12px;border:1px solid #2B3440;border-radius:8px;background:#151B23;color:#F5F7FA;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','PingFang SC','Helvetica Neue',sans-serif;font-variant-numeric:tabular-nums">
+  <div style="display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap">
+    <div style="flex:1 1 300px;min-height:54px">
+      <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#9CA3AF"><span style="font-size:13px;font-weight:600;color:#F5F7FA">用量趋势</span><span>·</span><span>{{h.caption}}</span></div>
+      <div style="margin-top:4px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+        <span style="font-size:24px;font-weight:600">{{h.value}}</span>
+        <sc-if value="{{h.isAvg}}" hint-placeholder-val="{{ true }}">
+          <span style="font-size:11px;color:#9CA3AF"><span style="color:#5FE3A1;font-weight:600">▲ {{h.delta}}</span> 较上 7 天</span>
+        </sc-if>
+        <sc-if value="{{h.isDay}}" hint-placeholder-val="{{ false }}">
+          <span style="display:flex;gap:12px;font-size:11px;color:#9CA3AF">
+            <span style="display:flex;align-items:center;gap:5px"><span style="width:7px;height:7px;border-radius:2px;background:#5AA2FF"></span>Claude Code <span style="color:#F5F7FA">{{h.a}}</span></span>
+            <span style="display:flex;align-items:center;gap:5px"><span style="width:7px;height:7px;border-radius:2px;background:#4ADE80"></span>Codex <span style="color:#F5F7FA">{{h.b}}</span></span>
+            <span>{{h.otherName}} <span style="color:#F5F7FA">{{h.other}}</span></span>
+          </span>
+        </sc-if>
+      </div>
+    </div>
+    <div style="display:flex;padding:2px;border:1px solid #2B3440;border-radius:7px;background:#0F141B">
+      <button onClick="{{showTokens}}" style="height:22px;padding:0 11px;border:0;border-radius:5px;background:{{c.tokBg}};color:{{c.tokFg}};font:inherit;font-size:11px;cursor:pointer">Tokens</button>
+      <button onClick="{{showCost}}" style="height:22px;padding:0 11px;border:0;border-radius:5px;background:{{c.costBg}};color:{{c.costFg}};font:inherit;font-size:11px;cursor:pointer">费用</button>
+    </div>
+  </div>
+
+  <div style="margin-top:12px;display:flex;gap:10px">
+    <div style="flex:1;min-width:0">
+      <div onMouseLeave="{{clear}}" style="position:relative;height:172px">
+        <div style="position:absolute;left:0;right:0;top:0;border-top:1px dotted #2B3440"></div>
+        <div style="position:absolute;left:0;right:0;top:57px;border-top:1px dotted #2B3440"></div>
+        <div style="position:absolute;left:0;right:0;top:115px;border-top:1px dotted #2B3440"></div>
+        <div style="position:absolute;left:0;right:0;bottom:0;border-top:1px solid #3A4554"></div>
+        <div style="position:absolute;inset:0;display:flex">
+          <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+            <div onMouseEnter="{{d.enter}}" style="flex:1;height:100%;display:flex;justify-content:center;align-items:flex-end;cursor:default">
+              <div style="width:42%;max-width:46px;min-height:3px;height:{{d.barH}}%;display:flex;flex-direction:column;gap:1px;opacity:{{d.op}}">
+                <div style="height:{{d.topH}}%;min-height:2px;border-radius:4px 4px 0 0;background:{{d.topBg}}"></div>
+                <div style="flex:1;background:{{d.botBg}}"></div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="position:absolute;left:0;right:0;bottom:{{c.avgPct}}%;border-top:1px dashed #F5C451;pointer-events:none"></div>
+        <div style="position:absolute;right:2px;bottom:{{c.avgPct}}%;margin-bottom:3px;padding:0 4px;background:#151B23;font-size:10px;font-weight:600;color:#F5C451;pointer-events:none">日均</div>
+      </div>
+      <div style="display:flex;margin-top:6px">
+        <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+          <div style="flex:1;text-align:center;line-height:14px">
+            <div style="font-size:11px;font-weight:{{d.weight}};color:{{d.weekColor}}">{{d.week}}</div>
+            <div style="font-size:10px;color:#9CA3AF">{{d.date}}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div style="width:36px;position:relative;height:172px;font-size:10px;line-height:10px;color:#9CA3AF">
+      <sc-for list="{{c.ticks}}" as="t" hint-placeholder-count="4"><span style="position:absolute;left:0;top:{{t.top}}px">{{t.v}}</span></sc-for>
+    </div>
+  </div>
+
+  <div style="margin-top:10px;padding-top:10px;border-top:1px solid #223041;display:flex;gap:22px;flex-wrap:wrap;font-size:12px;color:#9CA3AF">
+    <span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:2px;background:#5AA2FF"></span>Claude Code<span style="color:#F5F7FA;font-weight:600">{{c.totA}}</span>78.6%</span>
+    <span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:2px;background:#4ADE80"></span>Codex<span style="color:#F5F7FA;font-weight:600">{{c.totB}}</span>21.4%</span>
+    <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;border-top:1px dashed #F5C451"></span>日均<span style="color:#F5F7FA;font-weight:600">{{c.avg}}</span></span>
+    <span style="margin-left:auto">悬停柱子查看当日明细</span>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":912,"height":340}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { metric: 'tokens', hover: -1 };
+  }
+
+  renderVals() {
+    const self = this;
+    const isCost = this.state.metric === 'cost';
+    const hover = this.state.hover;
+    const raw = [
+      ['12/6', '日', '周日', 6.0, 2.0, 3.2], ['12/7', '一', '周一', 92, 26, 48.9], ['12/8', '二', '周二', 210, 52, 103.4],
+      ['12/9', '三', '周三', 130, 38, 71.6], ['12/10', '四', '周四', 104, 28, 55.3], ['12/11', '五', '周五', 70, 19, 39.6],
+      ['12/12', '今天', '今天', 5.5, 3.1, 3.51]
+    ];
+    const fmtM = function (v) { return v.toFixed(1) + 'M'; };
+    const fmt$ = function (v) { return '$' + v.toFixed(2); };
+    const fmt = isCost ? fmt$ : fmtM;
+    const scale = isCost ? 120 : 300;
+    const days = raw.map(function (r, i) {
+      const wa = r[3] * 0.465, wb = r[4] * 0.227, k = r[5] / (wa + wb);
+      const a = isCost ? wa * k : r[3];
+      const b = isCost ? wb * k : r[4];
+      const total = a + b;
+      const today = i === raw.length - 1;
+      return {
+        date: r[0], week: r[1], weekLong: r[2], a: a, b: b, total: total, tokens: r[3] + r[4], cost: r[5],
+        barH: (total / scale * 100).toFixed(2), topH: (b / total * 100).toFixed(2),
+        topBg: today ? 'repeating-linear-gradient(135deg,#4ADE80 0 3px,rgba(74,222,128,0.35) 3px 6px)' : '#4ADE80',
+        botBg: today ? 'repeating-linear-gradient(135deg,#5AA2FF 0 3px,rgba(90,162,255,0.35) 3px 6px)' : '#5AA2FF',
+        op: hover < 0 || hover === i ? 1 : 0.38,
+        weight: hover === i ? 700 : 500,
+        weekColor: hover === i || today ? '#F5F7FA' : '#9CA3AF',
+        enter: function () { self.setState({ hover: i }); }
+      };
+    });
+    const sumA = days.reduce(function (s, d) { return s + d.a; }, 0);
+    const sumB = days.reduce(function (s, d) { return s + d.b; }, 0);
+    const avg = (sumA + sumB) / 7;
+    const d = hover >= 0 ? days[hover] : null;
+    const h = d ? {
+      isAvg: false, isDay: true,
+      caption: d.date.replace('/', '月') + '日 ' + (hover === 6 ? '今天 · 进行中' : d.weekLong),
+      value: fmt(d.total), a: fmt(d.a), b: fmt(d.b),
+      otherName: isCost ? 'Tokens' : '费用', other: isCost ? fmtM(d.tokens) : fmt$(d.cost), delta: ''
+    } : {
+      isAvg: true, isDay: false, caption: isCost ? '日均费用 · 近 7 天' : '日均 Tokens · 近 7 天',
+      value: fmt(avg), delta: isCost ? '9.6%' : '18.2%', a: '', b: '', otherName: '', other: ''
+    };
+    const tickVals = isCost ? ['$120', '$80', '$40', '$0'] : ['300M', '200M', '100M', '0'];
+    const c = {
+      avgPct: (avg / scale * 100).toFixed(2), avg: fmt(avg), totA: fmt(sumA), totB: fmt(sumB),
+      ticks: tickVals.map(function (v, i) { return { v: v, top: [-5, 52, 110, 162][i] }; }),
+      tokBg: isCost ? 'transparent' : 'rgba(90,162,255,0.32)', tokFg: isCost ? '#9CA3AF' : '#F5F7FA',
+      costBg: isCost ? 'rgba(90,162,255,0.32)' : 'transparent', costFg: isCost ? '#F5F7FA' : '#9CA3AF'
+    };
+    return {
+      days: days, h: h, c: c,
+      showTokens: function () { self.setState({ metric: 'tokens' }); },
+      showCost: function () { self.setState({ metric: 'cost' }); },
+      clear: function () { self.setState({ hover: -1 }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

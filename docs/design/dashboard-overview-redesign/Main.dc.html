@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>总览页重设计</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0B0F14}
+a{color:#9CA3AF;text-decoration:none}a:hover{color:#F5F7FA}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:12px}
+.t thead th{font-weight:500;font-size:11px;color:#9CA3AF;padding:0 8px 6px;border-bottom:1px solid #2B3440}
+.t td{padding:0 8px;height:29px;border-bottom:1px solid #223041;color:#E6EAF0}
+.t tbody tr:last-child td{border-bottom:none}
+.nav{display:flex;align-items:center;gap:10px;width:100%;height:30px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:#AEB6C2;font:inherit;font-size:13px;text-align:left}
+.seg{height:24px;padding:0 11px;border:0;border-radius:5px;background:transparent;color:#AEB6C2;font:inherit;font-size:12px;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height:1140px;display:flex;flex-wrap:wrap;background:#0B0F14;color:#F5F7FA;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','PingFang SC','Helvetica Neue',sans-serif;font-variant-numeric:tabular-nums">
+
+<aside style="flex:0 0 220px;box-sizing:border-box;padding:44px 12px 16px;background:#05070A;border-right:1px solid #223041;display:flex;flex-direction:column;gap:22px">
+  <div style="display:flex;align-items:center;gap:10px;padding:0 6px">
+    <div style="width:30px;height:30px;border-radius:8px;background:rgba(90,162,255,0.24);display:flex;align-items:center;justify-content:center;color:#5AA2FF">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg>
+    </div>
+    <div>
+      <div style="font-size:14px;font-weight:700">AI Token Watch</div>
+      <div style="font-size:11px;color:#9CA3AF">本地 AI 用量监控</div>
+    </div>
+  </div>
+  <nav style="display:flex;flex-direction:column;gap:2px">
+    <button class="nav" style="background:rgba(90,162,255,0.24);color:#F5F7FA"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5AA2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>总览</button>
+    <button class="nav"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>小组件</button>
+    <button class="nav"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>会话</button>
+    <button class="nav"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>设置</button>
+  </nav>
+  <div style="display:flex;flex-direction:column;gap:2px">
+    <div style="display:flex;justify-content:space-between;padding:0 10px 6px;font-size:11px;color:#9CA3AF"><span>数据源</span><span>5/5</span></div>
+    <sc-for list="{{sources}}" as="s" hint-placeholder-count="5">
+      <div style="display:flex;align-items:center;gap:8px;height:26px;padding:0 10px;font-size:12px">
+        <span style="width:6px;height:6px;border-radius:3px;background:#5FE3A1"></span>
+        <span style="flex:1;color:#D7DCE3">{{s.name}}</span>
+        <span style="color:#9CA3AF">{{s.value}}</span>
+      </div>
+    </sc-for>
+  </div>
+  <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px;padding:0 10px">
+    <div style="display:flex;align-items:center;gap:7px;font-size:11px;color:#9CA3AF"><span style="width:6px;height:6px;border-radius:3px;background:#5FE3A1"></span>刚刚扫描 · 仅读取本地记录</div>
+    <a href="#" style="font-size:12px">隐私政策</a>
+  </div>
+</aside>
+
+<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:22px 24px 28px;display:flex;flex-direction:column;gap:12px">
+  <header style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <div style="flex:1 1 240px">
+      <h1 style="margin:0;font-size:20px;font-weight:700">用量总览</h1>
+      <div style="margin-top:2px;font-size:12px;color:#9CA3AF">12月6日 – 12月12日 · 2 个来源有用量 · 14 个项目</div>
+    </div>
+    <button style="height:28px;padding:0 10px;border:1px solid #2B3440;border-radius:7px;background:#0F141B;color:#D7DCE3;font:inherit;font-size:12px;display:flex;align-items:center;gap:6px">全部数据源<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div style="display:flex;padding:2px;border:1px solid #2B3440;border-radius:7px;background:#0F141B">
+      <button class="seg">当天</button>
+      <button class="seg" style="background:rgba(90,162,255,0.32);box-shadow:inset 0 0 0 1px rgba(90,162,255,0.5);color:#F5F7FA;font-weight:600">7天</button>
+      <button class="seg">30天</button>
+      <button class="seg">全部</button>
+    </div>
+    <button aria-label="立即刷新" style="width:30px;height:30px;border:1px solid #2B3440;border-radius:7px;background:#0F141B;color:#D7DCE3;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+  </header>
+
+  <section style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px">
+    <div style="padding:10px 12px;border:1px solid #2B3440;border-radius:8px;background:#151B23">
+      <div style="font-size:11px;color:#9CA3AF">总 Tokens</div>
+      <div style="margin-top:4px;font-size:22px;font-weight:600">785.6M</div>
+      <div style="margin-top:4px;font-size:11px;color:#9CA3AF"><span style="padding:1px 5px;border-radius:4px;background:rgba(95,227,161,0.14);color:#5FE3A1;font-weight:600">▲ 18.2%</span> 较上 7 天</div>
+    </div>
+    <div style="padding:10px 12px;border:1px solid #2B3440;border-radius:8px;background:#151B23">
+      <div style="font-size:11px;color:#9CA3AF">总费用</div>
+      <div style="margin-top:4px;font-size:22px;font-weight:600">$325.51</div>
+      <div style="margin-top:4px;font-size:11px;color:#9CA3AF"><span style="padding:1px 5px;border-radius:4px;background:rgba(95,227,161,0.14);color:#5FE3A1;font-weight:600">▲ 9.6%</span> 较上 7 天</div>
+    </div>
+    <div style="padding:10px 12px;border:1px solid #2B3440;border-radius:8px;background:#151B23">
+      <div style="font-size:11px;color:#9CA3AF">日均费用</div>
+      <div style="margin-top:4px;font-size:22px;font-weight:600">$46.50</div>
+      <div style="margin-top:4px;font-size:11px;color:#9CA3AF">日均 112.2M tokens</div>
+    </div>
+    <div style="padding:10px 12px;border:1px solid #2B3440;border-radius:8px;background:#151B23">
+      <div style="font-size:11px;color:#9CA3AF">会话</div>
+      <div style="margin-top:4px;font-size:22px;font-weight:600">162</div>
+      <div style="margin-top:4px;font-size:11px;color:#9CA3AF">4,787 次请求</div>
+    </div>
+    <div style="padding:10px 12px;border:1px solid #2B3440;border-radius:8px;background:#151B23">
+      <div style="font-size:11px;color:#9CA3AF">缓存命中率</div>
+      <div style="margin-top:4px;font-size:22px;font-weight:600">98.8%</div>
+      <div style="margin-top:4px;font-size:11px;color:#9CA3AF">$0.41 / 百万 tokens</div>
+    </div>
+    <div style="padding:10px 12px;border:1px solid #2B3440;border-radius:8px;background:#151B23">
+      <div style="font-size:11px;color:#9CA3AF">峰值日</div>
+      <div style="margin-top:4px;font-size:22px;font-weight:600">12/8 周二</div>
+      <div style="margin-top:4px;font-size:11px;color:#9CA3AF">262.0M · $103.40</div>
+    </div>
+  </section>
+
+  <dc-import name="TrendA" hint-size="100%,330px"></dc-import>
+
+  <section style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+    <div style="padding:12px 14px;border:1px solid #2B3440;border-radius:8px;background:#151B23">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;font-weight:600">Token 构成</span><span style="font-size:11px;color:#9CA3AF">缓存命中 98.8%</span></div>
+      <div style="margin-top:12px;display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden">
+        <sc-for list="{{mix}}" as="m" hint-placeholder-count="5"><div style="flex:{{m.flex}} 0 3px;background:{{m.color}}"></div></sc-for>
+      </div>
+      <div style="margin-top:10px;display:flex;flex-direction:column">
+        <sc-for list="{{mix}}" as="m" hint-placeholder-count="5">
+          <div style="display:flex;align-items:center;gap:8px;height:22px;font-size:12px">
+            <span style="width:8px;height:8px;border-radius:2px;background:{{m.color}}"></span>
+            <span style="flex:1;color:#D7DCE3">{{m.name}}</span>
+            <span style="color:#F5F7FA">{{m.value}}</span>
+            <span style="width:44px;text-align:right;color:#9CA3AF">{{m.pct}}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="margin-top:8px;padding-top:8px;border-top:1px solid #2B3440;font-size:11px;color:#9CA3AF">费用：输入类 $323.91 · 输出 $1.52 · 推理 $0.08</div>
+    </div>
+
+    <div style="padding:12px 14px;border:1px solid #2B3440;border-radius:8px;background:#151B23">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;font-weight:600">来源分布</span><span style="font-size:11px;color:#9CA3AF">2 / 5 有用量</span></div>
+      <div style="margin-top:12px;display:flex;flex-direction:column;gap:12px">
+        <div>
+          <div style="display:flex;align-items:baseline;gap:8px;font-size:12px"><span style="width:8px;height:8px;border-radius:2px;background:#5AA2FF"></span><span style="flex:1;color:#D7DCE3">Claude Code</span><span>617.5M</span><span style="width:44px;text-align:right;color:#9CA3AF">78.6%</span></div>
+          <div style="margin:6px 0 0 16px;height:4px;border-radius:2px;background:#2B3440"><div style="width:78.6%;height:4px;border-radius:2px;background:#5AA2FF"></div></div>
+          <div style="margin:5px 0 0 16px;font-size:11px;color:#9CA3AF">$287.40 · $0.47 / 百万 tokens</div>
+        </div>
+        <div>
+          <div style="display:flex;align-items:baseline;gap:8px;font-size:12px"><span style="width:8px;height:8px;border-radius:2px;background:#4ADE80"></span><span style="flex:1;color:#D7DCE3">Codex</span><span>168.1M</span><span style="width:44px;text-align:right;color:#9CA3AF">21.4%</span></div>
+          <div style="margin:6px 0 0 16px;height:4px;border-radius:2px;background:#2B3440"><div style="width:21.4%;height:4px;border-radius:2px;background:#4ADE80"></div></div>
+          <div style="margin:5px 0 0 16px;font-size:11px;color:#9CA3AF">$38.11 · $0.23 / 百万 tokens</div>
+        </div>
+      </div>
+      <div style="margin-top:14px;padding-top:8px;border-top:1px solid #2B3440;font-size:11px;color:#9CA3AF">本期无用量：opencode、Antigravity、DeepSeek Harness</div>
+    </div>
+
+    <div style="padding:12px 14px;border:1px solid #2B3440;border-radius:8px;background:#151B23;display:flex;flex-direction:column">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;font-weight:600">活跃时段</span><span style="font-size:11px;color:#9CA3AF">高峰 15:00 – 16:00</span></div>
+      <div style="margin-top:14px;height:104px;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid #2B3440">
+        <sc-for list="{{hours}}" as="h" hint-placeholder-count="24"><div style="flex:1;height:{{h.h}}%;min-height:1px;border-radius:2px 2px 0 0;background:{{h.color}}"></div></sc-for>
+      </div>
+      <div style="margin-top:4px;display:flex;justify-content:space-between;font-size:10px;color:#9CA3AF"><span>0 时</span><span>6</span><span>12</span><span>18</span><span>23</span></div>
+      <div style="margin-top:auto;padding-top:8px;border-top:1px solid #2B3440;font-size:11px;color:#9CA3AF">9–18 点占 68% · 0–6 点占 0.3%</div>
+    </div>
+  </section>
+
+  <section style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+    <div style="padding:12px 14px 6px;border:1px solid #2B3440;border-radius:8px;background:#151B23">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><span style="font-size:13px;font-weight:600">模型排行</span><a href="#" style="font-size:11px;color:#5AA2FF">5 个模型 · 查看全部</a></div>
+      <table class="t">
+        <thead><tr>
+          <th scope="col" style="width:42%;text-align:left">模型</th>
+          <th scope="col" style="width:17%;text-align:right">Tokens</th>
+          <th scope="col" style="width:17%;text-align:right">费用</th>
+          <th scope="col" style="width:24%;text-align:left">占比</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row" style="text-align:left;font-weight:500;color:#E6EAF0;padding:0 8px;border-bottom:1px solid #223041"><div style="display:flex;align-items:center;gap:7px"><span style="width:7px;height:7px;border-radius:4px;background:#5AA2FF"></span>claude-opus-5-5</div></th><td style="text-align:right">616.9M</td><td style="text-align:right">$287.40</td><td><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;height:4px;border-radius:2px;background:#2B3440"><div style="width:78.5%;height:4px;border-radius:2px;background:#5AA2FF"></div></div><span style="width:36px;text-align:right;color:#9CA3AF">78.5%</span></div></td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;color:#E6EAF0;padding:0 8px;border-bottom:1px solid #223041"><div style="display:flex;align-items:center;gap:7px"><span style="width:7px;height:7px;border-radius:4px;background:#4ADE80"></span>gpt-6.2-sol</div></th><td style="text-align:right">91.9M</td><td style="text-align:right">$24.10</td><td><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;height:4px;border-radius:2px;background:#2B3440"><div style="width:11.7%;height:4px;border-radius:2px;background:#4ADE80"></div></div><span style="width:36px;text-align:right;color:#9CA3AF">11.7%</span></div></td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;color:#E6EAF0;padding:0 8px;border-bottom:1px solid #223041"><div style="display:flex;align-items:center;gap:7px"><span style="width:7px;height:7px;border-radius:4px;background:#FBBF24"></span>gpt-6.1-sol</div></th><td style="text-align:right">57.1M</td><td style="text-align:right">$10.20</td><td><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;height:4px;border-radius:2px;background:#2B3440"><div style="width:7.3%;height:4px;border-radius:2px;background:#FBBF24"></div></div><span style="width:36px;text-align:right;color:#9CA3AF">7.3%</span></div></td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;color:#E6EAF0;padding:0 8px;border-bottom:1px solid #223041"><div style="display:flex;align-items:center;gap:7px"><span style="width:7px;height:7px;border-radius:4px;background:#36C6D9"></span>gpt-5.5</div></th><td style="text-align:right">18.0M</td><td style="text-align:right">$3.60</td><td><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;height:4px;border-radius:2px;background:#2B3440"><div style="width:2.3%;height:4px;border-radius:2px;background:#36C6D9"></div></div><span style="width:36px;text-align:right;color:#9CA3AF">2.3%</span></div></td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;color:#E6EAF0;padding:0 8px"><div style="display:flex;align-items:center;gap:7px"><span style="width:7px;height:7px;border-radius:4px;background:#F87171"></span>gpt-6.3-astra</div></th><td style="text-align:right">1.1M</td><td style="text-align:right">$0.21</td><td><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;height:4px;border-radius:2px;background:#2B3440"><div style="width:0.6%;height:4px;border-radius:2px;background:#F87171"></div></div><span style="width:36px;text-align:right;color:#9CA3AF">0.1%</span></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="padding:12px 14px 6px;border:1px solid #2B3440;border-radius:8px;background:#151B23">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><span style="font-size:13px;font-weight:600">项目排行</span><a href="#" style="font-size:11px;color:#5AA2FF">14 个项目 · 查看全部</a></div>
+      <table class="t">
+        <thead><tr>
+          <th scope="col" style="width:42%;text-align:left">项目</th>
+          <th scope="col" style="width:17%;text-align:right">Tokens</th>
+          <th scope="col" style="width:17%;text-align:right">费用</th>
+          <th scope="col" style="width:24%;text-align:left">占比</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row" style="text-align:left;font-weight:500;color:#E6EAF0;padding:0 8px;border-bottom:1px solid #223041">TokenWatch</th><td style="text-align:right">564.1M</td><td style="text-align:right">$233.80</td><td><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;height:4px;border-radius:2px;background:#2B3440"><div style="width:71.8%;height:4px;border-radius:2px;background:#FBBF24"></div></div><span style="width:36px;text-align:right;color:#9CA3AF">71.8%</span></div></td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;color:#E6EAF0;padding:0 8px;border-bottom:1px solid #223041">CoreEngine</th><td style="text-align:right">140.8M</td><td style="text-align:right">$58.30</td><td><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;height:4px;border-radius:2px;background:#2B3440"><div style="width:17.9%;height:4px;border-radius:2px;background:#36C6D9"></div></div><span style="width:36px;text-align:right;color:#9CA3AF">17.9%</span></div></td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;color:#E6EAF0;padding:0 8px;border-bottom:1px solid #223041">DevTools</th><td style="text-align:right">62.3M</td><td style="text-align:right">$25.80</td><td><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;height:4px;border-radius:2px;background:#2B3440"><div style="width:7.9%;height:4px;border-radius:2px;background:#F87171"></div></div><span style="width:36px;text-align:right;color:#9CA3AF">7.9%</span></div></td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;color:#E6EAF0;padding:0 8px;border-bottom:1px solid #223041">AgentFlow</th><td style="text-align:right">7.3M</td><td style="text-align:right">$3.02</td><td><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;height:4px;border-radius:2px;background:#2B3440"><div style="width:0.9%;height:4px;border-radius:2px;background:#A78BFA"></div></div><span style="width:36px;text-align:right;color:#9CA3AF">0.9%</span></div></td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;color:#E6EAF0;padding:0 8px">PromptKit</th><td style="text-align:right">4.3M</td><td style="text-align:right">$1.78</td><td><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;height:4px;border-radius:2px;background:#2B3440"><div style="width:0.6%;height:4px;border-radius:2px;background:#5AA2FF"></div></div><span style="width:36px;text-align:right;color:#9CA3AF">0.5%</span></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section style="padding:12px 14px;border:1px solid #2B3440;border-radius:8px;background:#151B23">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;font-weight:600">活跃日历<span style="margin-left:8px;font-size:11px;font-weight:400;color:#9CA3AF">近 40 周 · 不受时间范围影响</span></span>
+      <span style="display:flex;align-items:center;gap:3px;font-size:10px;color:#9CA3AF">少<sc-for list="{{levels}}" as="c" hint-placeholder-count="5"><span style="width:10px;height:10px;border-radius:2px;background:{{c.c}}"></span></sc-for>多</span>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start">
+      <div style="display:flex;gap:6px">
+        <div style="display:flex;flex-direction:column;gap:3px;padding-top:16px;font-size:9px;color:#9CA3AF;line-height:11px"><span style="height:11px">日</span><span style="height:11px"></span><span style="height:11px">二</span><span style="height:11px"></span><span style="height:11px">四</span><span style="height:11px"></span><span style="height:11px">六</span></div>
+        <div>
+          <div style="display:flex;gap:3px;height:13px;font-size:10px;color:#9CA3AF"><sc-for list="{{weeks}}" as="w" hint-placeholder-count="40"><span style="width:11px;white-space:nowrap">{{w.m}}</span></sc-for></div>
+          <div style="margin-top:3px;display:flex;gap:3px">
+            <sc-for list="{{weeks}}" as="w" hint-placeholder-count="40">
+              <div style="display:flex;flex-direction:column;gap:3px"><sc-for list="{{w.days}}" as="c" hint-placeholder-count="7"><span style="width:11px;height:11px;border-radius:2px;background:{{c.c}}"></span></sc-for></div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+      <div style="flex:1 1 180px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;padding-top:14px">
+        <div><div style="font-size:11px;color:#9CA3AF">活跃天数</div><div style="margin-top:2px;font-size:17px;font-weight:600">{{activeDays}} 天</div></div>
+        <div><div style="font-size:11px;color:#9CA3AF">最长连续</div><div style="margin-top:2px;font-size:17px;font-weight:600">{{longest}} 天</div></div>
+        <div><div style="font-size:11px;color:#9CA3AF">当前连续</div><div style="margin-top:2px;font-size:17px;font-weight:600">{{current}} 天</div></div>
+        <div><div style="font-size:11px;color:#9CA3AF">本月累计</div><div style="margin-top:2px;font-size:17px;font-weight:600">1.12B</div></div>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1180,"height":1140}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mix = [
+      { name: '输入', value: '5.5M', pct: '0.7%', flex: 0.7, color: '#5AA2FF' },
+      { name: '输出', value: '3.6M', pct: '0.5%', flex: 0.5, color: '#5FE3A1' },
+      { name: '缓存读取', value: '764.9M', pct: '97.4%', flex: 97.4, color: '#3E5874' },
+      { name: '缓存写入', value: '11.5M', pct: '1.5%', flex: 1.5, color: '#A78BFA' },
+      { name: '推理', value: '0.1M', pct: '<0.1%', flex: 0.1, color: '#F472B6' }
+    ];
+    const hv = [2, 0.5, 0, 0, 0, 0, 0, 1, 6, 28, 58, 61, 30, 44, 82, 90, 76, 62, 48, 40, 52, 46, 38, 20];
+    const hours = hv.map(function (v) {
+      return { h: (v / 90 * 100).toFixed(1), color: v === 90 ? '#5AA2FF' : '#2F4A6B' };
+    });
+    const ramp = ['#1A222C', '#173A5E', '#1F5A94', '#2F7FD0', '#5AA2FF'];
+    let seed = 11;
+    const rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const start = new Date(2026, 11, 12 - 279);
+    const weeks = [];
+    const flat = [];
+    let prevMonth = -1;
+    for (let w = 0; w < 40; w++) {
+      const ws = new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7);
+      const m = ws.getMonth();
+      const cells = [];
+      for (let d = 0; d < 7; d++) {
+        let v = rnd() * (w < 10 ? 0.7 : 1);
+        if (d === 0 || d === 6) v *= 0.6;
+        let lvl = v < 0.22 ? 0 : v < 0.42 ? 1 : v < 0.62 ? 2 : v < 0.82 ? 3 : 4;
+        if (w === 39) lvl = [1, 3, 4, 4, 3, 3, 1][d];
+        cells.push({ c: ramp[lvl] });
+        flat.push(lvl);
+      }
+      weeks.push({ m: m !== prevMonth ? (m + 1) + '月' : '', days: cells });
+      prevMonth = m;
+    }
+    let longest = 0, run = 0;
+    flat.forEach(function (l) { run = l > 0 ? run + 1 : 0; if (run > longest) longest = run; });
+    let current = 0;
+    for (let i = flat.length - 1; i >= 0 && flat[i] > 0; i--) current++;
+    return {
+      mix: mix, hours: hours, weeks: weeks,
+      sources: [
+        { name: 'Claude Code', value: '2237.7M' }, { name: 'Antigravity', value: '1003.7M' },
+        { name: 'opencode', value: '544.8M' }, { name: 'DeepSeek Harness', value: '251.3M' },
+        { name: 'Codex', value: '204.1M' }
+      ],
+      levels: ramp.map(function (c) { return { c: c }; }),
+      activeDays: flat.filter(function (l) { return l > 0; }).length, longest: longest, current: current
+    };
+  }
+}
+</script>
+</body>
+</html>
